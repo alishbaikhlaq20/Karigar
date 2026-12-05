@@ -10,6 +10,7 @@ from app.models.user import User
 from app.models.profile import WorkerProfile
 from app.models.transaction import FinancialTransaction
 from app.models.udhaar import UdhaarRecord
+from app.models.job import Job, JobExpense, JobPayment
 
 
 router = APIRouter(
@@ -51,15 +52,34 @@ def get_tax_readiness(
         if (item.transaction_type or "").lower() == "expense"
     ]
 
+    # Job Ledger records count too: customer payments are income
+    # received, and job / business expenses are expenses.
+    job_payments = db.query(JobPayment).filter(
+        JobPayment.user_id == current_user.id
+    ).all()
+
+    job_expenses = db.query(JobExpense).filter(
+        JobExpense.user_id == current_user.id
+    ).all()
+
     income_total = sum(
         (money(item.amount) for item in income_records),
+        Decimal("0.00")
+    ) + sum(
+        (money(item.amount) for item in job_payments),
         Decimal("0.00")
     )
 
     expense_total = sum(
         (money(item.amount) for item in expense_records),
         Decimal("0.00")
+    ) + sum(
+        (money(item.amount) for item in job_expenses),
+        Decimal("0.00")
     )
+
+    income_count = len(income_records) + len(job_payments)
+    expense_count = len(expense_records) + len(job_expenses)
 
     # 3. Calculate outstanding Udhaar
     udhaar_records = db.query(UdhaarRecord).filter(
@@ -77,10 +97,33 @@ def get_tax_readiness(
         Decimal("0.00")
     )
 
+    # Money still owed on Job Ledger jobs (cancelled jobs excluded)
+    received_by_job = {}
+    for payment in job_payments:
+        received_by_job[payment.job_id] = (
+            received_by_job.get(payment.job_id, Decimal("0.00"))
+            + money(payment.amount)
+        )
+
+    jobs = db.query(Job).filter(Job.user_id == current_user.id).all()
+
+    outstanding_jobs = sum(
+        (
+            max(
+                money(job.agreed_amount)
+                - received_by_job.get(job.id, Decimal("0.00")),
+                Decimal("0.00")
+            )
+            for job in jobs
+            if job.work_status != "cancelled"
+        ),
+        Decimal("0.00")
+    )
+
     # 4. Build the scored checklist
     profile_completed = profile is not None
-    income_started = len(income_records) > 0
-    expenses_started = len(expense_records) > 0
+    income_started = income_count > 0
+    expenses_started = expense_count > 0
 
     checklist = [
         {
@@ -155,11 +198,14 @@ def get_tax_readiness(
         "documents": documents,
 
         "financial_summary": {
-            "income_records": len(income_records),
-            "expense_records": len(expense_records),
+            "income_records": income_count,
+            "expense_records": expense_count,
             "total_income": float(income_total),
             "total_expenses": float(expense_total),
-            "outstanding_udhaar": float(outstanding_udhaar)
+            # money owed on jobs + old udhaar records
+            "outstanding_udhaar": float(outstanding_udhaar + outstanding_jobs),
+            "outstanding_jobs": float(outstanding_jobs),
+            "outstanding_old_udhaar": float(outstanding_udhaar)
         },
 
         "disclaimer": (
