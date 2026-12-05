@@ -22,6 +22,8 @@ from app.api.documents import router as documents_router
 
 # Import new Job Ledger router
 from app.api.jobs import router as jobs_router
+from app.api.job_corrections import router as job_corrections_router
+from app.api.reports import router as reports_router
 
 
 # Create missing database tables.
@@ -58,6 +60,10 @@ app.include_router(documents_router)
 
 # Register Job Ledger
 app.include_router(jobs_router)
+app.include_router(job_corrections_router)
+
+# Register Reports
+app.include_router(reports_router)
 
 
 @app.get("/")

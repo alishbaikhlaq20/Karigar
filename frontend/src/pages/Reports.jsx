@@ -4,6 +4,7 @@ import * as XLSX from "xlsx";
 import {
   ArrowLeft,
   Download,
+  FileSpreadsheet,
   FileText,
   Printer,
   TrendingUp,
@@ -16,11 +17,7 @@ import {
 
 import { useLanguage } from "../context/LanguageContext";
 
-import {
-  getTransactions,
-  getWorkerProfile,
-  getUdhaarSummary,
-} from "../services/api";
+import { getWorkerProfile } from "../services/api";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -39,9 +36,9 @@ const translations = {
     endDate: "End date",
     apply: "Apply filters",
     reset: "Reset",
-    income: "Total income",
+    income: "Money received",
     expenses: "Total expenses",
-    balance: "Net balance",
+    balance: "Net cash",
     records: "Transactions",
     categoryBreakdown: "Category-wise breakdown",
     monthlyComparison: "Monthly income vs. expenses",
@@ -93,6 +90,45 @@ const translations = {
     jobPayment: "Job payment",
     jobExpense: "Job expense",
     businessExpense: "Business expense",
+
+    excel: "Export Excel",
+    cashNote:
+      "This shows money actually received and spent in the selected period. Agreed job amounts and unpaid balances are not counted as income.",
+    jobPerformance: "Job performance",
+    jobsNote:
+      "Jobs dated in the selected period. Received and expenses show everything recorded for each job.",
+    profitNote: "Profit is shown only for completed jobs.",
+    jobsCount: "Jobs",
+    agreedTotal: "Agreed value",
+    earnedTotal: "Completed work value",
+    receivedTotal: "Received",
+    outstandingTotal: "Still owed",
+    jobExpensesTotal: "Job expenses",
+    client: "Client",
+    workStatus: "Work",
+    paymentStatus: "Payment",
+    profit: "Profit",
+    noJobs: "No jobs in this period.",
+    outstandingTitle: "Money customers still owe you",
+    outstandingNote:
+      "Shown as of today. Unpaid money is never counted as income.",
+    owedJobs: "Owed on jobs",
+    owedUdhaar: "Owed on old udhaar records",
+    owedTotal: "Total owed",
+    udhaarCollectedNote: "Udhaar collected (not counted as income)",
+    receivedFromJobs: "Job payments received",
+    jobExpenseTotal: "Job expenses",
+    businessExpenseTotal: "Business expenses",
+    sheetSummary: "Summary",
+    sheetJobs: "Jobs",
+    sheetRecords: "Records",
+    st_planned: "Planned",
+    st_in_progress: "In progress",
+    st_completed: "Completed",
+    st_cancelled: "Cancelled",
+    st_paid: "Paid",
+    st_partial: "Partly paid",
+    st_unpaid: "Unpaid",
   },
 
   ur: {
@@ -103,9 +139,9 @@ const translations = {
     endDate: "آخری تاریخ",
     apply: "فلٹر لگائیں",
     reset: "ری سیٹ",
-    income: "کل آمدنی",
+    income: "وصول شدہ رقم",
     expenses: "کل اخراجات",
-    balance: "بقیہ رقم",
+    balance: "خالص نقد رقم",
     records: "ٹرانزیکشنز",
     categoryBreakdown: "قسم کے مطابق تفصیل",
     monthlyComparison: "ماہانہ آمدنی اور اخراجات",
@@ -158,6 +194,45 @@ const translations = {
     jobPayment: "کام کی وصول شدہ ادائیگی",
     jobExpense: "کام کے اخراجات",
     businessExpense: "کاروباری اخراجات",
+
+    excel: "Excel ڈاؤن لوڈ کریں",
+    cashNote:
+      "یہاں وہ رقم دکھائی گئی ہے جو منتخب مدت میں واقعی وصول ہوئی یا خرچ ہوئی۔ طے شدہ رقم اور باقی رقم کو آمدنی میں شمار نہیں کیا جاتا۔",
+    jobPerformance: "کام کی کارکردگی",
+    jobsNote:
+      "منتخب مدت کے کام۔ وصول شدہ رقم اور اخراجات ہر کام کے مکمل ریکارڈ سے لیے گئے ہیں۔",
+    profitNote: "منافع صرف مکمل شدہ کاموں کے لیے دکھایا جاتا ہے۔",
+    jobsCount: "کام",
+    agreedTotal: "طے شدہ رقم",
+    earnedTotal: "مکمل شدہ کام کی مالیت",
+    receivedTotal: "وصول شدہ",
+    outstandingTotal: "ابھی باقی",
+    jobExpensesTotal: "کام کے اخراجات",
+    client: "گاہک",
+    workStatus: "کام",
+    paymentStatus: "ادائیگی",
+    profit: "منافع",
+    noJobs: "اس مدت میں کوئی کام نہیں۔",
+    outstandingTitle: "گاہکوں کے ذمے آپ کی رقم",
+    outstandingNote:
+      "آج کی تاریخ کے مطابق۔ غیر وصول شدہ رقم کو آمدنی میں شمار نہیں کیا جاتا۔",
+    owedJobs: "کاموں پر باقی",
+    owedUdhaar: "پرانے ادھار ریکارڈ پر باقی",
+    owedTotal: "کل باقی رقم",
+    udhaarCollectedNote: "وصول شدہ ادھار (آمدنی میں شامل نہیں)",
+    receivedFromJobs: "کاموں سے وصول شدہ رقم",
+    jobExpenseTotal: "کام کے اخراجات",
+    businessExpenseTotal: "کاروباری اخراجات",
+    sheetSummary: "خلاصہ",
+    sheetJobs: "کام",
+    sheetRecords: "ریکارڈ",
+    st_planned: "منصوبہ بند",
+    st_in_progress: "جاری",
+    st_completed: "مکمل",
+    st_cancelled: "منسوخ",
+    st_paid: "ادا شدہ",
+    st_partial: "جزوی ادا",
+    st_unpaid: "غیر ادا شدہ",
   },
 };
 
@@ -210,10 +285,6 @@ function escapeCSV(value) {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-function getMonthKey(dateString) {
-  return String(dateString).slice(0, 7);
-}
-
 function getMonthLabel(monthKey, isUrdu) {
   const [year, month] = monthKey.split("-").map(Number);
 
@@ -226,124 +297,42 @@ function getMonthLabel(monthKey, isUrdu) {
   );
 }
 
-function groupByCategory(transactions, type) {
-  const groups = {};
-
-  transactions
-    .filter((item) => item.transaction_type === type)
-    .forEach((item) => {
-      const category = item.category || "Other";
-
-      groups[category] =
-        (groups[category] || 0) + Number(item.amount || 0);
-    });
-
-  return Object.entries(groups)
-    .map(([category, amount]) => ({ category, amount }))
-    .sort((a, b) => b.amount - a.amount);
-}
-
 // --------------------------------------------------
-// JOB LEDGER AND BUSINESS EXPENSE API
+// REPORT API (all money calculations happen on the backend)
 // --------------------------------------------------
 
-async function fetchJobAPI(path) {
+async function fetchReportSummary(start, end) {
   const token = localStorage.getItem("taxready_token");
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-  });
+  const params = new URLSearchParams();
+  if (start) params.set("start", start);
+  if (end) params.set("end", end);
+
+  const response = await fetch(
+    `${API_BASE_URL}/reports/summary?${params.toString()}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  if (response.status === 404) {
+    throw new Error("REPORT_ENDPOINT_MISSING");
+  }
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-
     throw new Error(
-      errorData.detail || `Unable to load ${path}`
+      typeof errorData.detail === "string"
+        ? errorData.detail
+        : "Unable to load the report."
     );
   }
 
   return response.json();
-}
-
-async function getJobFinancialRecords(isUrdu) {
-  const [
-    jobs,
-    standaloneExpenses,
-  ] = await Promise.all([
-    fetchJobAPI("/jobs/"),
-    fetchJobAPI("/jobs/expenses/standalone"),
-  ]);
-
-  const jobRecords = await Promise.all(
-    jobs.map(async (job) => {
-      const [
-        payments,
-        expenses,
-      ] = await Promise.all([
-        fetchJobAPI(`/jobs/${job.id}/payments`),
-        fetchJobAPI(`/jobs/${job.id}/expenses`),
-      ]);
-
-      return {
-        payments: payments.map((payment) => ({
-          id: `job-payment-${payment.id}`,
-          transaction_date: payment.payment_date,
-          transaction_type: "income",
-          category: isUrdu
-            ? translations.ur.jobPayment
-            : translations.en.jobPayment,
-          description:
-            `${isUrdu ? "گاہک سے ادائیگی" : "Payment from"} ${job.client_name}` +
-            (payment.note ? ` - ${payment.note}` : ""),
-          amount: payment.amount,
-        })),
-
-        expenses: expenses.map((expense) => ({
-          id: `job-expense-${expense.id}`,
-          transaction_date: expense.expense_date,
-          transaction_type: "expense",
-          category: expense.category || "Other",
-          description:
-            expense.description ||
-            `${isUrdu ? "کام کے اخراجات" : "Expense for"} ${job.client_name}`,
-          amount: expense.amount,
-        })),
-      };
-    })
-  );
-
-  const paymentRecords = jobRecords.flatMap(
-    (item) => item.payments
-  );
-
-  const jobExpenseRecords = jobRecords.flatMap(
-    (item) => item.expenses
-  );
-
-  const standaloneExpenseRecords = standaloneExpenses.map(
-    (expense) => ({
-      id: `business-expense-${expense.id}`,
-      transaction_date: expense.expense_date,
-      transaction_type: "expense",
-      category: expense.category || "Other",
-      description:
-        expense.description ||
-        (isUrdu
-          ? translations.ur.businessExpense
-          : translations.en.businessExpense),
-      amount: expense.amount,
-    })
-  );
-
-  return [
-    ...paymentRecords,
-    ...jobExpenseRecords,
-    ...standaloneExpenseRecords,
-  ];
 }
 
 // --------------------------------------------------
@@ -356,9 +345,8 @@ export default function Reports({ onBack }) {
   const t = translations[isUrdu ? "ur" : "en"];
   const direction = isUrdu ? "rtl" : "ltr";
 
-  const [allTransactions, setAllTransactions] = useState([]);
+  const [report, setReport] = useState(null);
   const [workerProfile, setWorkerProfile] = useState(null);
-  const [udhaarSummary, setUdhaarSummary] = useState(null);
 
   const [startDate, setStartDate] = useState(getMonthStart());
   const [endDate, setEndDate] = useState(
@@ -375,185 +363,133 @@ export default function Reports({ onBack }) {
   const [error, setError] = useState("");
 
   // ------------------------------------------------
-  // LOAD ALL FINANCIAL RECORDS
+  // LOAD THE REPORT FROM THE BACKEND
   // ------------------------------------------------
 
-  async function loadTransactions() {
+  async function loadReport() {
     setLoading(true);
     setError("");
 
     try {
-      const [
-        transactionsResult,
-        profileResult,
-        udhaarResult,
-        jobRecordsResult,
-      ] = await Promise.allSettled([
-        getTransactions(""),
+      const [reportResult, profileResult] = await Promise.allSettled([
+        fetchReportSummary(appliedStartDate, appliedEndDate),
         getWorkerProfile(),
-        getUdhaarSummary(),
-        getJobFinancialRecords(isUrdu),
       ]);
 
-      if (transactionsResult.status === "fulfilled") {
-        const regularTransactions = Array.isArray(
-          transactionsResult.value
-        )
-          ? transactionsResult.value
-          : [];
-
-        const jobRecords =
-          jobRecordsResult.status === "fulfilled"
-            ? jobRecordsResult.value
-            : [];
-
-        setAllTransactions([
-          ...regularTransactions,
-          ...jobRecords,
-        ]);
-      } else {
-        throw transactionsResult.reason;
-      }
-
-      if (jobRecordsResult.status === "rejected") {
-        console.error(
-          "Job financial records loading error:",
-          jobRecordsResult.reason
-        );
-
-        throw jobRecordsResult.reason;
-      }
-
+      // Worker details load even if the report itself fails
       if (profileResult.status === "fulfilled") {
         const response = profileResult.value;
-
-        setWorkerProfile(
-          response?.profile || response || null
-        );
+        setWorkerProfile(response?.profile || response || null);
       } else {
-        console.error(
-          "Profile loading error:",
-          profileResult.reason
-        );
-
+        console.error("Profile loading error:", profileResult.reason);
         setWorkerProfile(null);
       }
 
-      if (udhaarResult.status === "fulfilled") {
-        setUdhaarSummary(udhaarResult.value);
-      } else {
-        console.error(
-          "Udhaar summary loading error:",
-          udhaarResult.reason
-        );
-
-        setUdhaarSummary(null);
+      if (reportResult.status === "rejected") {
+        throw reportResult.reason;
       }
+
+      setReport(reportResult.value);
     } catch (err) {
       console.error("Report loading error:", err);
-      setError(err.message || t.error);
+      setError(
+        err.message === "REPORT_ENDPOINT_MISSING"
+          ? isUrdu
+            ? "رپورٹ سروس بیک اینڈ پر نہیں ملی۔ براہ کرم backend\\app\\main.py میں reports router شامل کر کے بیک اینڈ دوبارہ چلائیں۔"
+            : "The report service was not found on the backend. Add the reports router to backend\\app\\main.py and restart the backend."
+          : err.message || t.error
+      );
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadTransactions();
-  }, [isUrdu]);
+    loadReport();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appliedStartDate, appliedEndDate]);
 
   // ------------------------------------------------
-  // DATE FILTERING
+  // TURN BACKEND DATA INTO WHAT THE PAGE SHOWS
   // ------------------------------------------------
 
-  const filteredTransactions = useMemo(() => {
-    return allTransactions
-      .filter((transaction) => {
-        const transactionDate = transaction.transaction_date;
+  function statusText(code) {
+    return t[`st_${code}`] || code || "—";
+  }
 
-        return (
-          transactionDate >= appliedStartDate &&
-          transactionDate <= appliedEndDate
-        );
-      })
-      .sort((a, b) => {
-        return (
-          String(b.transaction_date).localeCompare(
-            String(a.transaction_date)
-          ) ||
-          String(b.id).localeCompare(String(a.id))
-        );
-      });
-  }, [
-    allTransactions,
-    appliedStartDate,
-    appliedEndDate,
-  ]);
+  function categoryText(category) {
+    return category === "job_payment"
+      ? t.jobPayment
+      : category || "—";
+  }
 
-  // ------------------------------------------------
-  // FINANCIAL TOTALS
-  // ------------------------------------------------
+  function recordDescription(record) {
+    const note = record.description || "";
+    const client = record.client_name || "";
 
-  const totals = useMemo(() => {
-    let income = 0;
-    let expenses = 0;
+    if (record.source === "job_payment") {
+      return (
+        `${isUrdu ? "گاہک سے ادائیگی" : "Payment from"} ${client}` +
+        (note ? ` - ${note}` : "")
+      );
+    }
 
-    filteredTransactions.forEach((transaction) => {
-      const amount = Number(transaction.amount || 0);
+    if (record.source === "job_expense") {
+      return (
+        note ||
+        `${isUrdu ? "کام کے اخراجات" : "Expense for"} ${client}`
+      );
+    }
 
-      if (transaction.transaction_type === "income") {
-        income += amount;
-      } else if (transaction.transaction_type === "expense") {
-        expenses += amount;
-      }
-    });
+    if (record.source === "business_expense") {
+      return note || t.businessExpense;
+    }
 
-    return {
-      income,
-      expenses,
-      balance: income - expenses,
-      count: filteredTransactions.length,
-    };
-  }, [filteredTransactions]);
+    return note;
+  }
 
-  const incomeCategories = useMemo(
-    () => groupByCategory(filteredTransactions, "income"),
-    [filteredTransactions]
+  const overview = report?.overview;
+
+  const filteredTransactions = useMemo(
+    () =>
+      (report?.records || []).map((record) => ({
+        id: record.id,
+        transaction_date: record.date,
+        transaction_type: record.type,
+        category: categoryText(record.category),
+        description: recordDescription(record),
+        amount: record.amount,
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [report, isUrdu]
   );
 
-  const expenseCategories = useMemo(
-    () => groupByCategory(filteredTransactions, "expense"),
-    [filteredTransactions]
+  const totals = {
+    income: Number(overview?.received_income || 0),
+    expenses: Number(overview?.total_expenses || 0),
+    balance: Number(overview?.net_cash || 0),
+    count: Number(overview?.record_count || 0),
+  };
+
+  const incomeCategories = (report?.income_categories || []).map(
+    (item) => ({
+      category: categoryText(item.category),
+      amount: Number(item.amount),
+    })
   );
 
-  // ------------------------------------------------
-  // MONTHLY COMPARISON
-  // ------------------------------------------------
+  const expenseCategories = (report?.expense_categories || []).map(
+    (item) => ({
+      category: categoryText(item.category),
+      amount: Number(item.amount),
+    })
+  );
 
-  const monthlyData = useMemo(() => {
-    const months = {};
-
-    filteredTransactions.forEach((transaction) => {
-      const key = getMonthKey(transaction.transaction_date);
-
-      if (!months[key]) {
-        months[key] = {
-          month: key,
-          income: 0,
-          expenses: 0,
-        };
-      }
-
-      if (transaction.transaction_type === "income") {
-        months[key].income += Number(transaction.amount || 0);
-      } else if (transaction.transaction_type === "expense") {
-        months[key].expenses += Number(transaction.amount || 0);
-      }
-    });
-
-    return Object.values(months).sort((a, b) =>
-      a.month.localeCompare(b.month)
-    );
-  }, [filteredTransactions]);
+  const monthlyData = (report?.monthly || []).map((month) => ({
+    month: month.month,
+    income: Number(month.income),
+    expenses: Number(month.expenses),
+  }));
 
   const maximumMonthlyValue = Math.max(
     1,
@@ -634,77 +570,124 @@ export default function Reports({ onBack }) {
 
     URL.revokeObjectURL(url);
   }
-const exportExcel = () => {
-  if (!filteredTransactions.length) return;
+  function exportExcel() {
+    if (!report) return;
 
-  const isUrduExport = isUrdu;
+    const o = report.overview;
+    const j = report.jobs_summary;
+    const w = report.outstanding;
+    const num = (value) => Number(value || 0);
 
-  const records = filteredTransactions.map((item) => ({
-    [isUrduExport ? "تاریخ" : "Date"]: item.transaction_date || "",
-    [isUrduExport ? "قسم" : "Type"]: item.transaction_type || "",
-    [isUrduExport ? "زمرہ" : "Category"]: item.category || "",
-    [isUrduExport ? "رقم (روپے)" : "Amount (PKR)"]: Number(item.amount || 0),
-    [isUrduExport ? "تفصیل" : "Description"]: item.description || "",
-  }));
+    const summaryRows = [
+      [t.reportGenerated],
+      [t.period, appliedStartDate, appliedEndDate],
+      [t.generatedOn, generatedDate],
+      [],
+      [t.financialOverview, isUrdu ? "رقم (روپے)" : "Amount (PKR)"],
+      [t.income, num(o.received_income)],
+      [`   ${t.receivedFromJobs}`, num(o.job_payments_received)],
+      [t.expenses, num(o.total_expenses)],
+      [`   ${t.jobExpenseTotal}`, num(o.job_expenses)],
+      [`   ${t.businessExpenseTotal}`, num(o.business_expenses)],
+      [t.balance, num(o.net_cash)],
+      [],
+      [t.jobPerformance, isUrdu ? "رقم (روپے)" : "Amount (PKR)"],
+      [t.jobsCount, num(j.job_count)],
+      [t.agreedTotal, num(j.agreed_total)],
+      [t.earnedTotal, num(j.earned_total)],
+      [t.receivedTotal, num(j.received_total)],
+      [t.outstandingTotal, num(j.outstanding_total)],
+      [t.jobExpensesTotal, num(j.expenses_total)],
+      [],
+      [t.outstandingTitle, isUrdu ? "رقم (روپے)" : "Amount (PKR)"],
+      [t.owedJobs, num(w.jobs)],
+      [t.owedUdhaar, num(w.udhaar)],
+      [t.owedTotal, num(w.combined)],
+      [t.udhaarCollectedNote, num(w.udhaar_collected)],
+      [],
+      [t.cashNote],
+      [],
+      [t.disclaimerTitle],
+      [t.disclaimer],
+    ];
 
-  const income = filteredTransactions
-    .filter(
-      (item) =>
-        String(item.transaction_type).toLowerCase() === "income"
-    )
-    .reduce((total, item) => total + Number(item.amount || 0), 0);
+    const jobHeader = [
+      t.client,
+      isUrdu ? "پیشہ" : "Trade",
+      t.date,
+      t.workStatus,
+      t.paymentStatus,
+      t.agreedTotal,
+      t.earnedTotal,
+      t.receivedTotal,
+      t.outstandingTotal,
+      t.jobExpensesTotal,
+      t.profit,
+    ];
 
-  const expenses = filteredTransactions
-    .filter(
-      (item) =>
-        String(item.transaction_type).toLowerCase() === "expense"
-    )
-    .reduce((total, item) => total + Number(item.amount || 0), 0);
+    const jobRows = report.jobs.map((job) => [
+      job.client_name,
+      job.trade_type,
+      job.job_date,
+      statusText(job.work_status),
+      statusText(job.payment_status),
+      num(job.agreed_amount),
+      num(job.earned),
+      num(job.received),
+      num(job.outstanding),
+      num(job.expenses),
+      job.profit === null ? "" : num(job.profit),
+    ]);
 
-  const summary = [
-    {
-      [isUrduExport ? "مالی خلاصہ" : "Financial Summary"]:
-        isUrduExport ? "رقم (روپے)" : "Amount (PKR)",
-    },
-    {
-      [isUrduExport ? "کل آمدنی" : "Total Income"]: income,
-    },
-    {
-      [isUrduExport ? "کل اخراجات" : "Total Expenses"]: expenses,
-    },
-    {
-      [isUrduExport ? "خالص بیلنس" : "Net Balance"]: income - expenses,
-    },
-    {
-      [isUrduExport ? "شروع کی تاریخ" : "Start Date"]: appliedStartDate,
-    },
-    {
-      [isUrduExport ? "آخری تاریخ" : "End Date"]: appliedEndDate,
-    },
-  ];
+    const recordHeader = [
+      t.date,
+      t.type,
+      t.category,
+      t.description,
+      isUrdu ? "رقم (روپے)" : "Amount (PKR)",
+    ];
 
-  const workbook = XLSX.utils.book_new();
+    const recordRows = filteredTransactions.map((item) => [
+      item.transaction_date,
+      item.transaction_type === "income"
+        ? t.incomeLabel
+        : t.expenseLabel,
+      item.category,
+      item.description,
+      num(item.amount),
+    ]);
 
-  const recordsSheet = XLSX.utils.json_to_sheet(records);
-  const summarySheet = XLSX.utils.json_to_sheet(summary);
+    const summarySheet = XLSX.utils.aoa_to_sheet(summaryRows);
+    summarySheet["!cols"] = [{ wch: 44 }, { wch: 18 }, { wch: 18 }];
 
-  XLSX.utils.book_append_sheet(
-    workbook,
-    summarySheet,
-    "Financial Summary"
-  );
+    const jobsSheet = XLSX.utils.aoa_to_sheet([jobHeader, ...jobRows]);
+    jobsSheet["!cols"] = [
+      { wch: 22 }, { wch: 16 }, { wch: 12 }, { wch: 14 }, { wch: 14 },
+      { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
+      { wch: 14 },
+    ];
 
-  XLSX.utils.book_append_sheet(
-    workbook,
-    recordsSheet,
-    "Financial Records"
-  );
+    const recordsSheet = XLSX.utils.aoa_to_sheet([
+      recordHeader,
+      ...recordRows,
+    ]);
+    recordsSheet["!cols"] = [
+      { wch: 12 }, { wch: 12 }, { wch: 22 }, { wch: 46 }, { wch: 16 },
+    ];
 
-  XLSX.writeFile(
-    workbook,
-    `TaxReady-Financial-Report-${appliedStartDate}-to-${appliedEndDate}.xlsx`
-  );
-};
+    const workbook = XLSX.utils.book_new();
+    workbook.Workbook = { Views: [{ RTL: isUrdu }] };
+
+    XLSX.utils.book_append_sheet(workbook, summarySheet, t.sheetSummary);
+    XLSX.utils.book_append_sheet(workbook, jobsSheet, t.sheetJobs);
+    XLSX.utils.book_append_sheet(workbook, recordsSheet, t.sheetRecords);
+
+    XLSX.writeFile(
+      workbook,
+      `TaxReady-Financial-Report-${appliedStartDate}-to-${appliedEndDate}.xlsx`
+    );
+  }
+
   function printReport() {
     window.print();
   }
@@ -1305,6 +1288,16 @@ const exportExcel = () => {
           overflow-wrap: anywhere;
         }
 
+        .reports-udhaar-grid.reports-tiles-3 {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        @media (max-width: 900px) {
+          .reports-udhaar-grid.reports-tiles-3 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+
         .reports-print-footer {
           display: none;
         }
@@ -1530,6 +1523,16 @@ const exportExcel = () => {
 
             <button
               type="button"
+              className="reports-secondary-button"
+              onClick={exportExcel}
+              disabled={loading || !report}
+            >
+              <FileSpreadsheet size={17} />
+              {t.excel}
+            </button>
+
+            <button
+              type="button"
               className="reports-primary-button"
               onClick={exportCSV}
               disabled={loading || filteredTransactions.length === 0}
@@ -1611,7 +1614,7 @@ const exportExcel = () => {
             {error !== t.invalidRange && (
               <button
                 type="button"
-                onClick={loadTransactions}
+                onClick={loadReport}
                 style={{
                   marginInlineStart: 12,
                   border: 0,
@@ -1705,48 +1708,127 @@ const exportExcel = () => {
               </div>
             </div>
 
-            {/* Udhaar summary remains separate */}
+            <p className="report-no-category" style={{ margin: "0 0 18px" }}>
+              {t.cashNote}
+            </p>
+
+            {/* Job performance */}
             <section
               className="reports-card"
               style={{ marginBottom: 22 }}
             >
-              <h3>{t.outstandingUdhaar}</h3>
+              <h3>
+                {t.jobPerformance} ({report?.jobs_summary?.job_count || 0})
+              </h3>
 
-              {udhaarSummary ? (
-                <div className="reports-udhaar-grid">
-                  <div className="reports-udhaar-item">
-                    <span>{t.totalUdhaar}</span>
-                    <strong>
-                      Rs. {formatMoney(udhaarSummary.total_debt)}
-                    </strong>
-                  </div>
+              <p className="report-no-category" style={{ margin: "0 0 14px" }}>
+                {t.jobsNote}
+              </p>
 
-                  <div className="reports-udhaar-item">
-                    <span>{t.collectedUdhaar}</span>
-                    <strong>
-                      Rs. {formatMoney(udhaarSummary.total_collected)}
-                    </strong>
-                  </div>
-
-                  <div className="reports-udhaar-item">
-                    <span>{t.pendingUdhaar}</span>
-                    <strong>
-                      Rs. {formatMoney(udhaarSummary.outstanding_amount)}
-                    </strong>
-                  </div>
-
-                  <div className="reports-udhaar-item">
-                    <span>{t.udhaarRecords}</span>
-                    <strong>
-                      {Number(udhaarSummary.total_records || 0)}
-                    </strong>
-                  </div>
+              <div className="reports-udhaar-grid reports-tiles-3">
+                <div className="reports-udhaar-item">
+                  <span>{t.agreedTotal}</span>
+                  <strong>Rs. {formatMoney(report?.jobs_summary?.agreed_total)}</strong>
                 </div>
-              ) : (
-                <p className="report-no-category">
-                  {t.noUdhaarData}
+                <div className="reports-udhaar-item">
+                  <span>{t.earnedTotal}</span>
+                  <strong>Rs. {formatMoney(report?.jobs_summary?.earned_total)}</strong>
+                </div>
+                <div className="reports-udhaar-item">
+                  <span>{t.receivedTotal}</span>
+                  <strong>Rs. {formatMoney(report?.jobs_summary?.received_total)}</strong>
+                </div>
+                <div className="reports-udhaar-item">
+                  <span>{t.outstandingTotal}</span>
+                  <strong>Rs. {formatMoney(report?.jobs_summary?.outstanding_total)}</strong>
+                </div>
+                <div className="reports-udhaar-item">
+                  <span>{t.jobExpensesTotal}</span>
+                  <strong>Rs. {formatMoney(report?.jobs_summary?.expenses_total)}</strong>
+                </div>
+              </div>
+
+              {(report?.jobs || []).length === 0 ? (
+                <p className="report-no-category" style={{ marginTop: 14 }}>
+                  {t.noJobs}
                 </p>
+              ) : (
+                <>
+                  <div className="reports-table-wrapper" style={{ marginTop: 16 }}>
+                    <table className="reports-table">
+                      <thead>
+                        <tr>
+                          <th>{t.client}</th>
+                          <th>{t.date}</th>
+                          <th>{t.workStatus}</th>
+                          <th>{t.paymentStatus}</th>
+                          <th>{t.agreedTotal}</th>
+                          <th>{t.receivedTotal}</th>
+                          <th>{t.outstandingTotal}</th>
+                          <th>{t.jobExpensesTotal}</th>
+                          <th>{t.profit}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.jobs.map((job) => (
+                          <tr key={job.id}>
+                            <td>
+                              {job.client_name}
+                              <small>{job.trade_type}</small>
+                            </td>
+                            <td>{formatDate(job.job_date, isUrdu)}</td>
+                            <td>{statusText(job.work_status)}</td>
+                            <td>{statusText(job.payment_status)}</td>
+                            <td>Rs. {formatMoney(job.agreed_amount)}</td>
+                            <td>Rs. {formatMoney(job.received)}</td>
+                            <td>Rs. {formatMoney(job.outstanding)}</td>
+                            <td>Rs. {formatMoney(job.expenses)}</td>
+                            <td>
+                              {job.profit === null
+                                ? "—"
+                                : `Rs. ${formatMoney(job.profit)}`}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="report-no-category" style={{ marginTop: 10 }}>
+                    {t.profitNote}
+                  </p>
+                </>
               )}
+            </section>
+
+            {/* Outstanding customer payments */}
+            <section
+              className="reports-card"
+              style={{ marginBottom: 22 }}
+            >
+              <h3>{t.outstandingTitle}</h3>
+
+              <p className="report-no-category" style={{ margin: "0 0 14px" }}>
+                {t.outstandingNote}
+              </p>
+
+              <div className="reports-udhaar-grid">
+                <div className="reports-udhaar-item">
+                  <span>{t.owedJobs}</span>
+                  <strong>Rs. {formatMoney(report?.outstanding?.jobs)}</strong>
+                </div>
+                <div className="reports-udhaar-item">
+                  <span>{t.owedUdhaar}</span>
+                  <strong>Rs. {formatMoney(report?.outstanding?.udhaar)}</strong>
+                </div>
+                <div className="reports-udhaar-item">
+                  <span>{t.owedTotal}</span>
+                  <strong>Rs. {formatMoney(report?.outstanding?.combined)}</strong>
+                </div>
+                <div className="reports-udhaar-item">
+                  <span>{t.udhaarCollectedNote}</span>
+                  <strong>Rs. {formatMoney(report?.outstanding?.udhaar_collected)}</strong>
+                </div>
+              </div>
             </section>
 
             {/* Category breakdown and monthly comparison */}

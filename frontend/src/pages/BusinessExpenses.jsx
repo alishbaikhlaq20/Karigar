@@ -31,6 +31,7 @@ function BusinessExpenses() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [editingId, setEditingId] = useState(null);
 
   const [form, setForm] = useState({
     category: "Transport",
@@ -76,6 +77,21 @@ function BusinessExpenses() {
     saveError: isUrdu
       ? "خرچ محفوظ نہیں ہو سکا۔"
       : "Could not save expense.",
+    edit: isUrdu ? "ترمیم" : "Edit",
+    remove: isUrdu ? "حذف کریں" : "Delete",
+    update: isUrdu ? "خرچ اپ ڈیٹ کریں" : "Update Expense",
+    cancel: isUrdu ? "منسوخ کریں" : "Cancel",
+    editTitle: isUrdu ? "خرچ میں ترمیم کریں" : "Edit Expense",
+    confirmDelete: isUrdu
+      ? "کیا آپ یہ خرچ حذف کرنا چاہتے ہیں؟"
+      : "Delete this expense?",
+    updateSuccess: isUrdu
+      ? "خرچ کامیابی سے اپ ڈیٹ ہو گیا۔"
+      : "Expense updated successfully.",
+    deleteSuccess: isUrdu ? "خرچ حذف ہو گیا۔" : "Expense deleted.",
+    deleteError: isUrdu
+      ? "خرچ حذف نہیں ہو سکا۔"
+      : "Could not delete expense.",
   };
 
   const getToken = () => localStorage.getItem("taxready_token");
@@ -146,9 +162,11 @@ function BusinessExpenses() {
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/jobs/expenses/standalone`,
+        editingId
+          ? `${API_BASE_URL}/jobs/expenses/${editingId}`
+          : `${API_BASE_URL}/jobs/expenses/standalone`,
         {
-          method: "POST",
+          method: editingId ? "PUT" : "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${getToken()}`,
@@ -171,12 +189,61 @@ function BusinessExpenses() {
         expense_date: new Date().toISOString().split("T")[0],
       });
 
-      setSuccess(text.saveSuccess);
+      setSuccess(editingId ? text.updateSuccess : text.saveSuccess);
+      setEditingId(null);
       await loadExpenses();
     } catch {
       setError(text.saveError);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const startEdit = (expense) => {
+    setEditingId(expense.id);
+    setError("");
+    setSuccess("");
+    setForm({
+      category: expense.category,
+      description: expense.description || "",
+      amount: String(expense.amount),
+      expense_date: expense.expense_date,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setForm({
+      category: "Transport",
+      description: "",
+      amount: "",
+      expense_date: new Date().toISOString().split("T")[0],
+    });
+  };
+
+  const deleteExpense = async (expense) => {
+    if (!window.confirm(text.confirmDelete)) return;
+
+    setError("");
+    setSuccess("");
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/jobs/expenses/${expense.id}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${getToken()}` },
+        }
+      );
+
+      if (!response.ok) throw new Error("DELETE_FAILED");
+
+      if (editingId === expense.id) cancelEdit();
+      setSuccess(text.deleteSuccess);
+      await loadExpenses();
+    } catch {
+      setError(text.deleteError);
     }
   };
 
@@ -218,7 +285,9 @@ function BusinessExpenses() {
 
       {/* Add Expense */}
       <form onSubmit={handleSubmit} style={styles.card}>
-        <h2 style={styles.sectionTitle}>{text.addTitle}</h2>
+        <h2 style={styles.sectionTitle}>
+          {editingId ? text.editTitle : text.addTitle}
+        </h2>
 
         <div style={styles.formGrid}>
           <div>
@@ -283,8 +352,18 @@ function BusinessExpenses() {
 
         <button type="submit" disabled={saving} style={styles.primaryButton}>
           <Plus size={17} />
-          {saving ? text.saving : text.save}
+          {saving ? text.saving : editingId ? text.update : text.save}
         </button>
+
+        {editingId && (
+          <button
+            type="button"
+            onClick={cancelEdit}
+            style={{ ...styles.secondaryButton, marginInlineStart: "10px" }}
+          >
+            {text.cancel}
+          </button>
+        )}
       </form>
 
       {/* Expense History */}
@@ -331,9 +410,38 @@ function BusinessExpenses() {
                   </small>
                 </div>
 
-                <strong style={styles.expenseAmount}>
-                  Rs. {formatAmount(expense.amount)}
-                </strong>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <strong style={styles.expenseAmount}>
+                    Rs. {formatAmount(expense.amount)}
+                  </strong>
+
+                  <button
+                    type="button"
+                    onClick={() => startEdit(expense)}
+                    style={styles.secondaryButton}
+                  >
+                    {text.edit}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => deleteExpense(expense)}
+                    style={{
+                      ...styles.secondaryButton,
+                      color: "#b42318",
+                      borderColor: "#f3c9c4",
+                    }}
+                  >
+                    {text.remove}
+                  </button>
+                </div>
               </div>
             ))}
           </div>

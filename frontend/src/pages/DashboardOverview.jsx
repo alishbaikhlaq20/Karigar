@@ -11,19 +11,9 @@ import {
   ArrowDownRight,
 } from "lucide-react";
 
-import {
-  getTransactions,
-  getFinancialSummary,
-  getUdhaarSummary,
-} from "../services/api";
 import { useLanguage } from "../context/LanguageContext";
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:8000";
-
-const emptySummary = {
-  total_income: 0,
-  total_expenses: 0,
-};
 
 function amount(value) {
   const number = Number(value || 0);
@@ -47,80 +37,26 @@ function getDate(value) {
   });
 }
 
-async function fetchJobAPI(path) {
+// One request returns everything the dashboard needs
+async function fetchReportSummary() {
   const token = localStorage.getItem("taxready_token");
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${API_BASE_URL}/reports/summary`, {
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
   });
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
+  if (response.status === 404) {
+    throw new Error("REPORT_ENDPOINT_MISSING");
+  }
 
-    throw new Error(
-      error.detail || `Unable to load ${path}`
-    );
+  if (!response.ok) {
+    throw new Error("Unable to load dashboard information.");
   }
 
   return response.json();
-}
-
-async function getJobFinancialRecords() {
-  const [jobsResult, standaloneResult] = await Promise.allSettled([
-    fetchJobAPI("/jobs/"),
-    fetchJobAPI("/jobs/expenses/standalone"),
-  ]);
-
-  const jobs =
-    jobsResult.status === "fulfilled" && Array.isArray(jobsResult.value)
-      ? jobsResult.value
-      : [];
-
-  const standaloneExpenses =
-    standaloneResult.status === "fulfilled" &&
-    Array.isArray(standaloneResult.value)
-      ? standaloneResult.value
-      : [];
-
-  const jobRecords = await Promise.all(
-    jobs.map(async (job) => {
-      const jobId = job.id ?? job.job_id;
-
-      if (!jobId) {
-        return { payments: [], expenses: [] };
-      }
-
-      const [paymentsResult, expensesResult] = await Promise.allSettled([
-        fetchJobAPI(`/jobs/${jobId}/payments`),
-        fetchJobAPI(`/jobs/${jobId}/expenses`),
-      ]);
-
-      return {
-        payments:
-          paymentsResult.status === "fulfilled" &&
-          Array.isArray(paymentsResult.value)
-            ? paymentsResult.value
-            : [],
-
-        expenses:
-          expensesResult.status === "fulfilled" &&
-          Array.isArray(expensesResult.value)
-            ? expensesResult.value
-            : [],
-      };
-    })
-  );
-
-  const payments = jobRecords.flatMap((record) => record.payments);
-  const jobExpenses = jobRecords.flatMap((record) => record.expenses);
-
-  return {
-    payments,
-    expenses: [...jobExpenses, ...standaloneExpenses],
-  };
 }
 
 export default function DashboardOverview() {
@@ -144,7 +80,7 @@ const { isUrdu } = useLanguage();
       income: "Total Income",
       expenses: "Total Expenses",
       balance: "Net Balance",
-      outstanding: "Outstanding Udhaar",
+      outstanding: "Money owed to you",
       recent: "Recent Financial Activity",
       noActivity: "No financial activity found yet.",
       loading: "Loading your financial overview...",
@@ -163,7 +99,7 @@ const { isUrdu } = useLanguage();
       income: "کل آمدنی",
       expenses: "کل اخراجات",
       balance: "خالص بیلنس",
-      outstanding: "بقایا ادھار",
+      outstanding: "آپ کے ذمے بقایا رقم",
       recent: "حالیہ مالی سرگرمیاں",
       noActivity: "ابھی کوئی مالی سرگرمی موجود نہیں۔",
       loading: "مالی معلومات لوڈ ہو رہی ہیں...",
@@ -185,126 +121,51 @@ const { isUrdu } = useLanguage();
     setError("");
 
     try {
-      const results = await Promise.allSettled([
-        getTransactions(""),
-        getFinancialSummary(),
-        getUdhaarSummary(),
-        getJobFinancialRecords(),
-      ]);
-
-      const transactions =
-        results[0].status === "fulfilled" &&
-        Array.isArray(results[0].value)
-          ? results[0].value
-          : [];
-
-      const regularSummary =
-        results[1].status === "fulfilled"
-          ? {
-              ...emptySummary,
-              ...results[1].value,
-            }
-          : emptySummary;
-
-      const udhaarSummary =
-        results[2].status === "fulfilled"
-          ? results[2].value
-          : {};
-
-      const jobData =
-        results[3].status === "fulfilled"
-          ? results[3].value
-          : { payments: [], expenses: [] };
-
-      if (results.every((result) => result.status === "rejected")) {
-        throw new Error("Unable to load dashboard information.");
-      }
-
-      const regularIncome = Number(
-        regularSummary.total_income || 0
-      );
-
-      const regularExpenses = Number(
-        regularSummary.total_expenses || 0
-      );
-
-      const jobIncome = jobData.payments.reduce(
-        (total, payment) => total + Number(payment.amount || 0),
-        0
-      );
-
-      const jobExpenses = jobData.expenses.reduce(
-        (total, expense) => total + Number(expense.amount || 0),
-        0
-      );
-
-      const combinedIncome = regularIncome + jobIncome;
-      const combinedExpenses = regularExpenses + jobExpenses;
+      const report = await fetchReportSummary();
 
       setTotals({
-        income: combinedIncome,
-        expenses: combinedExpenses,
-        outstanding: Number(
-          udhaarSummary.outstanding_amount || 0
-        ),
+        income: Number(report.overview?.received_income || 0),
+        expenses: Number(report.overview?.total_expenses || 0),
+        // Money owed on jobs + old udhaar records
+        outstanding: Number(report.outstanding?.combined || 0),
       });
 
-      const regularActivity = transactions.map((item) => {
-        const isIncome =
-          String(item.transaction_type || "").toLowerCase() === "income";
+      // The backend already sorts records, newest first
+      const activity = (report.records || []).slice(0, 6).map((item) => {
+        let title = item.description;
+        let category = item.category;
+
+        if (item.source === "job_payment") {
+          title = item.description || t.jobPayment;
+          category = t.jobPayment;
+        } else if (item.source === "job_expense") {
+          title = item.description || item.category || t.jobExpense;
+        } else if (item.source === "business_expense") {
+          title = item.description || item.category || t.businessExpense;
+        } else {
+          title = item.description || item.category || t.transaction;
+        }
 
         return {
-          id: `transaction-${item.id}`,
-          title:
-            item.description ||
-            item.category ||
-            t.transaction,
-          category: item.category || t.transaction,
-          date: item.transaction_date,
+          id: item.id,
+          title,
+          category: category || t.transaction,
+          date: item.date,
           amount: Number(item.amount || 0),
-          type: isIncome ? "income" : "expense",
+          type: item.type === "income" ? "income" : "expense",
         };
       });
 
-      const paymentActivity = jobData.payments.map((item) => ({
-        id: `payment-${item.id}`,
-        title: item.note || t.jobPayment,
-        category: t.jobPayment,
-        date: item.payment_date,
-        amount: Number(item.amount || 0),
-        type: "income",
-      }));
-
-      const expenseActivity = jobData.expenses.map((item) => ({
-        id: `job-expense-${item.id}`,
-        title: item.description || item.category || t.jobExpense,
-        category: item.category || t.businessExpense,
-        date: item.expense_date,
-        amount: Number(item.amount || 0),
-        type: "expense",
-      }));
-
-      const activity = [
-        ...regularActivity,
-        ...paymentActivity,
-        ...expenseActivity,
-      ]
-        .sort((a, b) => {
-          return (
-            new Date(b.date || 0).getTime() -
-            new Date(a.date || 0).getTime()
-          );
-        })
-        .slice(0, 6);
-
       setRecentActivity(activity);
-
-      if (results.some((result) => result.status === "rejected")) {
-        setError(t.loadError);
-      }
     } catch (err) {
       console.error("Dashboard loading error:", err);
-      setError(err.message || t.loadError);
+      setError(
+        err.message === "REPORT_ENDPOINT_MISSING"
+          ? isUrdu
+            ? "رپورٹ سروس بیک اینڈ پر نہیں ملی۔ main.py میں reports router شامل کر کے بیک اینڈ دوبارہ چلائیں۔"
+            : "The report service was not found on the backend. Add the reports router to backend\\app\\main.py and restart the backend."
+          : err.message || t.loadError
+      );
     } finally {
       setLoading(false);
     }

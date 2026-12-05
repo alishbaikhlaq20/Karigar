@@ -33,6 +33,8 @@ const translations = {
   en: {
     title: "Udhaar Management",
     subtitle: "Manage customer credit and track repayments.",
+    jobNote:
+      "Tip: record new work in Job Ledger. Use Udhaar only for older credit. Do not enter the same debt in both places, or it will be counted twice.",
     back: "Back",
     add: "Add Udhaar",
     totalDebt: "Total Debt",
@@ -95,6 +97,8 @@ const translations = {
   ur: {
     title: "ادھار کا انتظام",
     subtitle: "گاہکوں کا ادھار اور وصول شدہ ادائیگیاں دیکھیں۔",
+    jobNote:
+      "مشورہ: نیا کام جاب لیجر میں درج کریں۔ ادھار صرف پرانے ادھار کے لیے استعمال کریں۔ ایک ہی رقم دونوں جگہ درج نہ کریں ورنہ دو بار شمار ہو گی۔",
     back: "واپس",
     add: "ادھار شامل کریں",
     totalDebt: "کل ادھار",
@@ -585,6 +589,21 @@ export default function Udhaar({ onBack }) {
               <Plus size={17} /> {t.add}
             </button>
           </div>
+        </div>
+
+        <div
+          style={{
+            background: "#fff8e6",
+            border: "1px solid #f3dfa2",
+            color: "#6b4e00",
+            borderRadius: 12,
+            padding: "11px 14px",
+            marginBottom: 14,
+            fontSize: 14,
+            lineHeight: 1.6,
+          }}
+        >
+          {t.jobNote}
         </div>
 
         {error && <div className="ud-alert error">{error}</div>}
