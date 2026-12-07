@@ -1,5 +1,8 @@
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "../context/LanguageContext";
+import { buildReminder, whatsappLink } from "../utils/reminder";
+import ReceiptControl from "../components/ReceiptControl";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
@@ -39,6 +42,217 @@ async function apiRequest(endpoint, options = {}) {
   return data;
 }
 
+
+const translations = {
+  en: {
+    title: "Job Ledger",
+    subtitle: "Track your work, expenses, customer payments and outstanding balances.",
+    addJob: "+ Add New Job",
+    closeForm: "Close Form",
+    totalAgreed: "Total Agreed Work",
+    paymentsReceived: "Payments Received",
+    outstanding: "Outstanding",
+    jobExpenses: "Job Expenses",
+    createJob: "Create a Job Record",
+    clientName: "Client Name *",
+    clientPhone: "Client Phone",
+    tradeType: "Trade / Job Type *",
+    jobDate: "Job Date *",
+    agreedAmount: "Agreed Amount (Rs.) *",
+    workStatus: "Work Status *",
+    workDescription: "Work Description",
+    additionalNotes: "Additional Notes",
+    phClient: "e.g. Ahmed",
+    phTrade: "e.g. Plumbing",
+    phDescription: "Describe the work performed...",
+    phNotes: "Any additional details...",
+    saveJob: "Save Job",
+    saving: "Saving...",
+    cancel: "Cancel",
+    refresh: "Refresh",
+    yourJobs: "Your Jobs",
+    loading: "Loading your jobs...",
+    noJobs: "No jobs recorded yet",
+    noJobsText: "Create your first job to start tracking income, expenses and payments.",
+    agreed: "Agreed Amount",
+    received: "Received",
+    expenses: "Expenses",
+    viewDetails: "View Details",
+    hideDetails: "Hide Details",
+    addExpense: "+ Add Expense",
+    recordPayment: "+ Record Payment",
+    addExpenseTitle: "Add Job Expense",
+    editExpenseTitle: "Edit Job Expense",
+    category: "Category *",
+    amount: "Amount (Rs.) *",
+    expenseDate: "Expense Date *",
+    description: "Description",
+    phExpense: "e.g. PVC pipes",
+    saveExpense: "Save Expense",
+    updateExpense: "Update Expense",
+    paymentTitle: "Record Customer Payment",
+    editPaymentTitle: "Edit Customer Payment",
+    remaining: "Remaining balance:",
+    paymentAmount: "Payment Amount (Rs.) *",
+    paymentDate: "Payment Date *",
+    paymentMethod: "Payment Method *",
+    paymentNote: "Payment Note",
+    phNote: "Optional note",
+    savePayment: "Save Payment",
+    updatePayment: "Update Payment",
+    summary: "Job Financial Summary",
+    workStatusLabel: "Work status",
+    earned: "Earned (completed jobs)",
+    paymentsReceivedLabel: "Payments received",
+    outstandingBalance: "Outstanding balance",
+    totalExpenses: "Total expenses",
+    profit: "Profit (earned minus expenses)",
+    notes: "Notes",
+    paymentHistory: "Payment history",
+    expenseHistory: "Expense history",
+    noPayments: "No payments recorded yet.",
+    noExpenses: "No expenses recorded yet.",
+    edit: "Edit",
+    remove: "Delete",
+    jobCreated: "Job created successfully.",
+    expenseUpdated: "Expense updated successfully.",
+    expenseAdded: "Expense added successfully.",
+    paymentUpdated: "Payment updated successfully.",
+    paymentRecorded: "Payment recorded successfully.",
+    paymentDeleted: "Payment deleted.",
+    expenseDeleted: "Expense deleted.",
+    confirmPayment: "Delete this payment of {amount}? The job's outstanding balance will go back up.",
+    confirmExpense: "Delete this expense of {amount}?",
+    genericError: "Something went wrong. Please try again.",
+    reminder: "Send Reminder",
+    reminderTitle: "Payment reminder for the customer",
+    reminderHelp: "Check the message, change it if you like, then send it yourself. Karigar does not send messages.",
+    reminderLang: "Message language",
+    langUr: "Urdu",
+    langRoman: "Roman Urdu",
+    langEn: "English",
+    openWhatsapp: "Open WhatsApp",
+    copyMessage: "Copy message",
+    copied: "Message copied.",
+    noPhone: "Add a valid mobile number (03XXXXXXXXX) to this job to send on WhatsApp. You can still copy the message.",
+    close: "Close",
+    work: { planned: "Planned", in_progress: "In Progress", completed: "Completed", cancelled: "Cancelled" },
+    pay: { unpaid: "Unpaid", partial: "Partial", paid: "Paid", cancelled: "Cancelled" },
+    method: { cash: "Cash", bank: "Bank Transfer", easypaisa: "Easypaisa", jazzcash: "JazzCash", other: "Other" },
+    cat: { Materials: "Materials", Transport: "Transport", "Helper Wages": "Helper Wages", Tools: "Tools", Food: "Food", Other: "Other" },
+  },
+  ur: {
+    title: "کام کا ریکارڈ",
+    subtitle: "اپنے کام، اخراجات، گاہکوں کی ادائیگیاں اور باقی رقم کا حساب رکھیں۔",
+    addJob: "+ نیا کام شامل کریں",
+    closeForm: "فارم بند کریں",
+    totalAgreed: "کل طے شدہ کام",
+    paymentsReceived: "وصول شدہ ادائیگیاں",
+    outstanding: "باقی رقم",
+    jobExpenses: "کام کے اخراجات",
+    createJob: "نیا کام درج کریں",
+    clientName: "گاہک کا نام *",
+    clientPhone: "گاہک کا فون",
+    tradeType: "کام کی قسم *",
+    jobDate: "کام کی تاریخ *",
+    agreedAmount: "طے شدہ رقم (روپے) *",
+    workStatus: "کام کی حالت *",
+    workDescription: "کام کی تفصیل",
+    additionalNotes: "اضافی نوٹس",
+    phClient: "مثلاً احمد",
+    phTrade: "مثلاً پلمبنگ",
+    phDescription: "کیا کام کیا گیا، لکھیں...",
+    phNotes: "کوئی اضافی بات...",
+    saveJob: "کام محفوظ کریں",
+    saving: "محفوظ ہو رہا ہے...",
+    cancel: "منسوخ کریں",
+    refresh: "دوبارہ لوڈ کریں",
+    yourJobs: "آپ کے کام",
+    loading: "کام لوڈ ہو رہے ہیں...",
+    noJobs: "ابھی کوئی کام درج نہیں",
+    noJobsText: "آمدنی، اخراجات اور ادائیگیوں کا حساب رکھنے کے لیے اپنا پہلا کام درج کریں۔",
+    agreed: "طے شدہ رقم",
+    received: "وصول شدہ",
+    expenses: "اخراجات",
+    viewDetails: "تفصیل دیکھیں",
+    hideDetails: "تفصیل چھپائیں",
+    addExpense: "+ خرچ شامل کریں",
+    recordPayment: "+ ادائیگی درج کریں",
+    addExpenseTitle: "کام کا خرچ شامل کریں",
+    editExpenseTitle: "کام کے خرچ میں ترمیم",
+    category: "قسم *",
+    amount: "رقم (روپے) *",
+    expenseDate: "خرچ کی تاریخ *",
+    description: "تفصیل",
+    phExpense: "مثلاً پی وی سی پائپ",
+    saveExpense: "خرچ محفوظ کریں",
+    updateExpense: "خرچ اپ ڈیٹ کریں",
+    paymentTitle: "گاہک کی ادائیگی درج کریں",
+    editPaymentTitle: "ادائیگی میں ترمیم",
+    remaining: "باقی رقم:",
+    paymentAmount: "ادائیگی کی رقم (روپے) *",
+    paymentDate: "ادائیگی کی تاریخ *",
+    paymentMethod: "ادائیگی کا طریقہ *",
+    paymentNote: "ادائیگی کا نوٹ",
+    phNote: "اختیاری نوٹ",
+    savePayment: "ادائیگی محفوظ کریں",
+    updatePayment: "ادائیگی اپ ڈیٹ کریں",
+    summary: "کام کا مالی خلاصہ",
+    workStatusLabel: "کام کی حالت",
+    earned: "کمائی (مکمل شدہ کام)",
+    paymentsReceivedLabel: "وصول شدہ ادائیگیاں",
+    outstandingBalance: "باقی رقم",
+    totalExpenses: "کل اخراجات",
+    profit: "منافع (کمائی منفی اخراجات)",
+    notes: "نوٹس",
+    paymentHistory: "ادائیگیوں کی تفصیل",
+    expenseHistory: "اخراجات کی تفصیل",
+    noPayments: "ابھی کوئی ادائیگی درج نہیں۔",
+    noExpenses: "ابھی کوئی خرچ درج نہیں۔",
+    edit: "ترمیم",
+    remove: "حذف کریں",
+    jobCreated: "کام کامیابی سے درج ہو گیا۔",
+    expenseUpdated: "خرچ کامیابی سے اپ ڈیٹ ہو گیا۔",
+    expenseAdded: "خرچ کامیابی سے شامل ہو گیا۔",
+    paymentUpdated: "ادائیگی کامیابی سے اپ ڈیٹ ہو گئی۔",
+    paymentRecorded: "ادائیگی کامیابی سے درج ہو گئی۔",
+    paymentDeleted: "ادائیگی حذف ہو گئی۔",
+    expenseDeleted: "خرچ حذف ہو گیا۔",
+    confirmPayment: "کیا {amount} کی یہ ادائیگی حذف کرنی ہے؟ کام کی باقی رقم دوبارہ بڑھ جائے گی۔",
+    confirmExpense: "کیا {amount} کا یہ خرچ حذف کرنا ہے؟",
+    genericError: "کچھ غلط ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔",
+    reminder: "یاد دہانی بھیجیں",
+    reminderTitle: "گاہک کے لیے ادائیگی کی یاد دہانی",
+    reminderHelp: "پیغام دیکھ لیں، چاہیں تو بدل لیں، پھر خود بھیجیں۔ کاریگر خود کوئی پیغام نہیں بھیجتا۔",
+    reminderLang: "پیغام کی زبان",
+    langUr: "اردو",
+    langRoman: "رومن اردو",
+    langEn: "انگریزی",
+    openWhatsapp: "واٹس ایپ کھولیں",
+    copyMessage: "پیغام کاپی کریں",
+    copied: "پیغام کاپی ہو گیا۔",
+    noPhone: "واٹس ایپ پر بھیجنے کے لیے اس کام میں درست موبائل نمبر (03XXXXXXXXX) شامل کریں۔ آپ پیغام کاپی پھر بھی کر سکتے ہیں۔",
+    close: "بند کریں",
+    work: { planned: "منصوبہ بند", in_progress: "جاری", completed: "مکمل", cancelled: "منسوخ" },
+    pay: { unpaid: "غیر ادا شدہ", partial: "جزوی ادا", paid: "ادا شدہ", cancelled: "منسوخ" },
+    method: { cash: "نقد", bank: "بینک ٹرانسفر", easypaisa: "ایزی پیسہ", jazzcash: "جاز کیش", other: "دیگر" },
+    cat: { Materials: "سامان", Transport: "کرایہ / ٹرانسپورٹ", "Helper Wages": "مزدور کی اجرت", Tools: "اوزار", Food: "کھانا", Other: "دیگر" },
+  },
+};
+
+// Known server messages, translated for Urdu mode
+function translateServerError(message, isUrdu, fallback) {
+  if (!isUrdu) return message || fallback;
+  const text = message || "";
+  const exceeds = text.match(/outstanding balance of Rs\. ([\d.,]+)/);
+  if (exceeds) return `ادائیگی باقی رقم (Rs. ${exceeds[1]}) سے زیادہ ہے۔`;
+  if (text.includes("before the job date")) return "ادائیگی کی تاریخ کام کی تاریخ سے پہلے نہیں ہو سکتی۔";
+  if (text.includes("cancelled job")) return "منسوخ شدہ کام کی ادائیگی درج یا تبدیل نہیں ہو سکتی۔";
+  if (text.includes("Agreed amount cannot be less")) return "طے شدہ رقم وصول شدہ ادائیگیوں سے کم نہیں ہو سکتی۔";
+  if (text.includes("not found") || text.includes("Not Found")) return "ریکارڈ نہیں ملا۔";
+  return fallback;
+}
+
 const emptyJob = {
   client_name: "",
   client_phone: "",
@@ -65,6 +279,10 @@ const emptyPayment = {
 };
 
 export default function Jobs() {
+  const { isUrdu } = useLanguage();
+  const t = isUrdu ? translations.ur : translations.en;
+  const showError = (message) =>
+    translateServerError(message, isUrdu, t.genericError);
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -78,6 +296,8 @@ export default function Jobs() {
   const [activeForm, setActiveForm] = useState(null);
   const [expenseForm, setExpenseForm] = useState(emptyExpense);
   const [paymentForm, setPaymentForm] = useState(emptyPayment);
+  const [details, setDetails] = useState({});
+  const [reminder, setReminder] = useState(null);
 
   async function loadJobs() {
     setLoading(true);
@@ -87,7 +307,7 @@ export default function Jobs() {
       const data = await apiRequest("/jobs/");
       setJobs(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message);
+      setError(showError(err.message));
     } finally {
       setLoading(false);
     }
@@ -96,6 +316,96 @@ export default function Jobs() {
   useEffect(() => {
     loadJobs();
   }, []);
+
+  // Payment and expense history of one job (for View Details)
+  async function loadDetails(jobId) {
+    try {
+      const data = await apiRequest(`/jobs/${jobId}`);
+      setDetails((current) => ({
+        ...current,
+        [jobId]: {
+          payments: data.payments || [],
+          expenses: data.expenses || [],
+        },
+      }));
+    } catch (err) {
+      setError(showError(err.message));
+    }
+  }
+
+  async function refreshJob(jobId) {
+    await loadJobs();
+    await loadDetails(jobId);
+  }
+
+  function startEditPayment(jobId, payment) {
+    setExpandedJob(jobId);
+    setPaymentForm({
+      amount: String(payment.amount),
+      payment_date: payment.payment_date,
+      payment_method: payment.payment_method || "cash",
+      note: payment.note || "",
+    });
+    setActiveForm({
+      jobId,
+      type: "payment",
+      editId: payment.id,
+      originalAmount: Number(payment.amount),
+    });
+    setError("");
+    setSuccess("");
+  }
+
+  function startEditExpense(jobId, expense) {
+    setExpandedJob(jobId);
+    setExpenseForm({
+      category: expense.category,
+      description: expense.description || "",
+      amount: String(expense.amount),
+      expense_date: expense.expense_date,
+    });
+    setActiveForm({ jobId, type: "expense", editId: expense.id });
+    setError("");
+    setSuccess("");
+  }
+
+  async function deletePayment(jobId, payment) {
+    if (
+      !window.confirm(
+        t.confirmPayment.replace("{amount}", money(payment.amount))
+      )
+    ) {
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+
+    try {
+      await apiRequest(`/jobs/payments/${payment.id}`, { method: "DELETE" });
+      setSuccess(t.paymentDeleted);
+      await refreshJob(jobId);
+    } catch (err) {
+      setError(showError(err.message));
+    }
+  }
+
+  async function deleteExpense(jobId, expense) {
+    if (!window.confirm(t.confirmExpense.replace("{amount}", money(expense.amount)))) {
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+
+    try {
+      await apiRequest(`/jobs/expenses/${expense.id}`, { method: "DELETE" });
+      setSuccess(t.expenseDeleted);
+      await refreshJob(jobId);
+    } catch (err) {
+      setError(showError(err.message));
+    }
+  }
 
   function updateJobField(event) {
     setJobForm({ ...jobForm, [event.target.name]: event.target.value });
@@ -121,10 +431,10 @@ export default function Jobs() {
 
       setJobForm(emptyJob);
       setShowJobForm(false);
-      setSuccess("Job created successfully.");
+      setSuccess(t.jobCreated);
       await loadJobs();
     } catch (err) {
-      setError(err.message);
+      setError(showError(err.message));
     } finally {
       setSaving(false);
     }
@@ -137,21 +447,28 @@ export default function Jobs() {
     setSuccess("");
 
     try {
-      await apiRequest(`/jobs/${jobId}/expenses`, {
-        method: "POST",
-        body: JSON.stringify({
-          ...expenseForm,
-          amount: expenseForm.amount,
-          description: expenseForm.description || null,
-        }),
-      });
+      const editId = activeForm?.editId;
+
+      await apiRequest(
+        editId ? `/jobs/expenses/${editId}` : `/jobs/${jobId}/expenses`,
+        {
+          method: editId ? "PUT" : "POST",
+          body: JSON.stringify({
+            ...expenseForm,
+            amount: expenseForm.amount,
+            description: expenseForm.description || null,
+          }),
+        }
+      );
 
       setExpenseForm(emptyExpense);
       setActiveForm(null);
-      setSuccess("Expense added successfully.");
-      await loadJobs();
+      setSuccess(
+        editId ? t.expenseUpdated : t.expenseAdded
+      );
+      await refreshJob(jobId);
     } catch (err) {
-      setError(err.message);
+      setError(showError(err.message));
     } finally {
       setSaving(false);
     }
@@ -164,28 +481,63 @@ export default function Jobs() {
     setSuccess("");
 
     try {
-      await apiRequest(`/jobs/${jobId}/payments`, {
-        method: "POST",
-        body: JSON.stringify({
-          ...paymentForm,
-          amount: paymentForm.amount,
-          note: paymentForm.note || null,
-        }),
-      });
+      const editId = activeForm?.editId;
+
+      await apiRequest(
+        editId ? `/jobs/payments/${editId}` : `/jobs/${jobId}/payments`,
+        {
+          method: editId ? "PUT" : "POST",
+          body: JSON.stringify({
+            ...paymentForm,
+            amount: paymentForm.amount,
+            note: paymentForm.note || null,
+          }),
+        }
+      );
 
       setPaymentForm(emptyPayment);
       setActiveForm(null);
-      setSuccess("Payment recorded successfully.");
-      await loadJobs();
+      setSuccess(
+        editId ? t.paymentUpdated : t.paymentRecorded
+      );
+      await refreshJob(jobId);
     } catch (err) {
-      setError(err.message);
+      setError(showError(err.message));
     } finally {
       setSaving(false);
     }
   }
 
+  function openReminder(job) {
+    const language = isUrdu ? "ur" : "roman";
+    setReminder((current) =>
+      current?.jobId === job.id
+        ? null
+        : { jobId: job.id, language, text: buildReminder(job, language) }
+    );
+    setActiveForm(null);
+    setError("");
+    setSuccess("");
+  }
+
+  function changeReminderLanguage(job, language) {
+    setReminder({ jobId: job.id, language, text: buildReminder(job, language) });
+  }
+
+  async function copyReminder() {
+    try {
+      await navigator.clipboard.writeText(reminder.text);
+      setSuccess(t.copied);
+    } catch {
+      setError(t.genericError);
+    }
+  }
+
   function toggleForm(jobId, formType) {
+    setReminder(null);
     setExpandedJob(jobId);
+    setExpenseForm(emptyExpense);
+    setPaymentForm(emptyPayment);
     setActiveForm((current) =>
       current?.jobId === jobId && current?.type === formType
         ? null
@@ -213,7 +565,7 @@ export default function Jobs() {
   );
 
   return (
-    <div className="jobs-page">
+    <div className="jobs-page" dir={isUrdu ? "rtl" : "ltr"}>
       <style>{`
         .jobs-page {
           color: #17251d;
@@ -328,9 +680,9 @@ export default function Jobs() {
 
       <div className="jobs-header">
         <div>
-          <h1>Job Ledger</h1>
+          <h1>{t.title}</h1>
           <p className="jobs-muted">
-            Track your work, expenses, customer payments and outstanding balances.
+            {t.subtitle}
           </p>
         </div>
         <button
@@ -341,7 +693,7 @@ export default function Jobs() {
             setSuccess("");
           }}
         >
-          {showJobForm ? "Close Form" : "+ Add New Job"}
+          {showJobForm ? t.closeForm : t.addJob}
         </button>
       </div>
 
@@ -350,41 +702,41 @@ export default function Jobs() {
 
       <div className="jobs-stats">
         <div className="jobs-stat">
-          <span>Total Agreed Work</span>
+          <span>{t.totalAgreed}</span>
           <strong>{money(totalAgreed)}</strong>
         </div>
         <div className="jobs-stat">
-          <span>Payments Received</span>
+          <span>{t.paymentsReceived}</span>
           <strong>{money(totalReceived)}</strong>
         </div>
         <div className="jobs-stat">
-          <span>Outstanding</span>
+          <span>{t.outstanding}</span>
           <strong>{money(totalOutstanding)}</strong>
         </div>
         <div className="jobs-stat">
-          <span>Job Expenses</span>
+          <span>{t.jobExpenses}</span>
           <strong>{money(totalExpenses)}</strong>
         </div>
       </div>
 
       {showJobForm && (
         <section className="jobs-panel">
-          <h2>Create a Job Record</h2>
+          <h2>{t.createJob}</h2>
           <form onSubmit={createJob}>
             <div className="jobs-form-grid">
               <div className="jobs-field">
-                <label>Client Name *</label>
+                <label>{t.clientName}</label>
                 <input
                   name="client_name"
                   value={jobForm.client_name}
                   onChange={updateJobField}
-                  placeholder="e.g. Ahmed"
+                  placeholder={t.phClient}
                   required
                 />
               </div>
 
               <div className="jobs-field">
-                <label>Client Phone</label>
+                <label>{t.clientPhone}</label>
                 <input
                   name="client_phone"
                   value={jobForm.client_phone}
@@ -394,18 +746,18 @@ export default function Jobs() {
               </div>
 
               <div className="jobs-field">
-                <label>Trade / Job Type *</label>
+                <label>{t.tradeType}</label>
                 <input
                   name="trade_type"
                   value={jobForm.trade_type}
                   onChange={updateJobField}
-                  placeholder="e.g. Plumbing"
+                  placeholder={t.phTrade}
                   required
                 />
               </div>
 
               <div className="jobs-field">
-                <label>Job Date *</label>
+                <label>{t.jobDate}</label>
                 <input
                   type="date"
                   name="job_date"
@@ -416,7 +768,7 @@ export default function Jobs() {
               </div>
 
               <div className="jobs-field">
-                <label>Agreed Amount (Rs.) *</label>
+                <label>{t.agreedAmount}</label>
                 <input
                   type="number"
                   name="agreed_amount"
@@ -430,50 +782,50 @@ export default function Jobs() {
               </div>
 
               <div className="jobs-field">
-                <label>Work Status *</label>
+                <label>{t.workStatus}</label>
                 <select
                   name="work_status"
                   value={jobForm.work_status}
                   onChange={updateJobField}
                 >
-                  <option value="planned">Planned</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
+                  <option value="planned">{t.work.planned}</option>
+                  <option value="in_progress">{t.work.in_progress}</option>
+                  <option value="completed">{t.work.completed}</option>
+                  <option value="cancelled">{t.work.cancelled}</option>
                 </select>
               </div>
 
               <div className="jobs-field full">
-                <label>Work Description</label>
+                <label>{t.workDescription}</label>
                 <textarea
                   name="description"
                   value={jobForm.description}
                   onChange={updateJobField}
-                  placeholder="Describe the work performed..."
+                  placeholder={t.phDescription}
                 />
               </div>
 
               <div className="jobs-field full">
-                <label>Additional Notes</label>
+                <label>{t.additionalNotes}</label>
                 <textarea
                   name="notes"
                   value={jobForm.notes}
                   onChange={updateJobField}
-                  placeholder="Any additional details..."
+                  placeholder={t.phNotes}
                 />
               </div>
             </div>
 
             <div className="jobs-form-actions">
               <button className="jobs-primary" type="submit" disabled={saving}>
-                {saving ? "Saving..." : "Save Job"}
+                {saving ? t.saving : t.saveJob}
               </button>
               <button
                 className="jobs-secondary"
                 type="button"
                 onClick={() => setShowJobForm(false)}
               >
-                Cancel
+                {t.cancel}
               </button>
             </div>
           </form>
@@ -481,18 +833,18 @@ export default function Jobs() {
       )}
 
       <div className="jobs-list-heading">
-        <h2>Your Jobs ({jobs.length})</h2>
+        <h2>{t.yourJobs} ({jobs.length})</h2>
         <button className="jobs-secondary" onClick={loadJobs}>
-          Refresh
+          {t.refresh}
         </button>
       </div>
 
       {loading ? (
-        <div className="jobs-empty">Loading your jobs...</div>
+        <div className="jobs-empty">{t.loading}</div>
       ) : jobs.length === 0 ? (
         <div className="jobs-empty">
-          <h3>No jobs recorded yet</h3>
-          <p>Create your first job to start tracking income, expenses and payments.</p>
+          <h3>{t.noJobs}</h3>
+          <p>{t.noJobsText}</p>
         </div>
       ) : (
         jobs.map((job) => {
@@ -515,25 +867,25 @@ export default function Jobs() {
                   )}
                 </div>
                 <span className={`job-status ${job.payment_status || ""}`}>
-                  {job.payment_status || "unpaid"}
+                  {t.pay[job.payment_status || "unpaid"] || job.payment_status}
                 </span>
               </div>
 
               <div className="job-metrics">
                 <div className="job-metric">
-                  <span>Agreed Amount</span>
+                  <span>{t.agreed}</span>
                   <strong>{money(job.agreed_amount)}</strong>
                 </div>
                 <div className="job-metric">
-                  <span>Received</span>
+                  <span>{t.received}</span>
                   <strong>{money(job.total_received)}</strong>
                 </div>
                 <div className="job-metric">
-                  <span>Outstanding</span>
+                  <span>{t.outstanding}</span>
                   <strong>{money(job.outstanding_amount)}</strong>
                 </div>
                 <div className="job-metric">
-                  <span>Expenses</span>
+                  <span>{t.expenses}</span>
                   <strong>{money(job.total_expenses)}</strong>
                 </div>
               </div>
@@ -544,23 +896,39 @@ export default function Jobs() {
                   onClick={() => {
                     setExpandedJob(isExpanded ? null : job.id);
                     setActiveForm(null);
+                    if (!isExpanded) loadDetails(job.id);
                   }}
                 >
-                  {isExpanded ? "Hide Details" : "View Details"}
+                  {isExpanded ? t.hideDetails : t.viewDetails}
                 </button>
                 <button
                   className="jobs-small"
-                  onClick={() => toggleForm(job.id, "expense")}
+                  onClick={() => {
+                    toggleForm(job.id, "expense");
+                    loadDetails(job.id);
+                  }}
                 >
-                  + Add Expense
+                  {t.addExpense}
                 </button>
                 <button
                   className="jobs-small"
-                  onClick={() => toggleForm(job.id, "payment")}
+                  onClick={() => {
+                    toggleForm(job.id, "payment");
+                    loadDetails(job.id);
+                  }}
                   disabled={Number(job.outstanding_amount || 0) <= 0 || job.work_status === "cancelled"}
                 >
-                  + Record Payment
+                  {t.recordPayment}
                 </button>
+                {Number(job.outstanding_amount || 0) > 0 &&
+                  job.work_status !== "cancelled" && (
+                    <button
+                      className="jobs-small"
+                      onClick={() => openReminder(job)}
+                    >
+                      {t.reminder}
+                    </button>
+                  )}
               </div>
 
               {isFormForJob && activeForm.type === "expense" && (
@@ -568,26 +936,26 @@ export default function Jobs() {
                   className="job-inline-form"
                   onSubmit={(event) => addExpense(event, job.id)}
                 >
-                  <h4>Add Job Expense</h4>
+                  <h4>{activeForm.editId ? t.editExpenseTitle : t.addExpenseTitle}</h4>
                   <div className="jobs-form-grid">
                     <div className="jobs-field">
-                      <label>Category *</label>
+                      <label>{t.category}</label>
                       <select
                         value={expenseForm.category}
                         onChange={(event) =>
                           setExpenseForm({ ...expenseForm, category: event.target.value })
                         }
                       >
-                        <option>Materials</option>
-                        <option>Transport</option>
-                        <option>Helper Wages</option>
-                        <option>Tools</option>
-                        <option>Food</option>
-                        <option>Other</option>
+                        <option value="Materials">{t.cat["Materials"]}</option>
+                        <option value="Transport">{t.cat["Transport"]}</option>
+                        <option value="Helper Wages">{t.cat["Helper Wages"]}</option>
+                        <option value="Tools">{t.cat["Tools"]}</option>
+                        <option value="Food">{t.cat["Food"]}</option>
+                        <option value="Other">{t.cat["Other"]}</option>
                       </select>
                     </div>
                     <div className="jobs-field">
-                      <label>Amount (Rs.) *</label>
+                      <label>{t.amount}</label>
                       <input
                         type="number"
                         min="0.01"
@@ -600,7 +968,7 @@ export default function Jobs() {
                       />
                     </div>
                     <div className="jobs-field">
-                      <label>Expense Date *</label>
+                      <label>{t.expenseDate}</label>
                       <input
                         type="date"
                         value={expenseForm.expense_date}
@@ -611,26 +979,30 @@ export default function Jobs() {
                       />
                     </div>
                     <div className="jobs-field">
-                      <label>Description</label>
+                      <label>{t.description}</label>
                       <input
                         value={expenseForm.description}
                         onChange={(event) =>
                           setExpenseForm({ ...expenseForm, description: event.target.value })
                         }
-                        placeholder="e.g. PVC pipes"
+                        placeholder={t.phExpense}
                       />
                     </div>
                   </div>
                   <div className="jobs-form-actions">
                     <button className="jobs-primary" disabled={saving}>
-                      {saving ? "Saving..." : "Save Expense"}
+                      {saving
+                        ? t.saving
+                        : activeForm.editId
+                        ? t.updateExpense
+                        : t.saveExpense}
                     </button>
                     <button
                       type="button"
                       className="jobs-secondary"
                       onClick={() => setActiveForm(null)}
                     >
-                      Cancel
+                      {t.cancel}
                     </button>
                   </div>
                 </form>
@@ -641,17 +1013,24 @@ export default function Jobs() {
                   className="job-inline-form"
                   onSubmit={(event) => addPayment(event, job.id)}
                 >
-                  <h4>Record Customer Payment</h4>
+                  <h4>{activeForm.editId ? t.editPaymentTitle : t.paymentTitle}</h4>
                   <p className="jobs-muted">
-                    Remaining balance: {money(job.outstanding_amount)}
+                    {t.remaining}{" "}
+                    {money(
+                      Number(job.outstanding_amount || 0) +
+                        Number(activeForm.originalAmount || 0)
+                    )}
                   </p>
                   <div className="jobs-form-grid" style={{ marginTop: 12 }}>
                     <div className="jobs-field">
-                      <label>Payment Amount (Rs.) *</label>
+                      <label>{t.paymentAmount}</label>
                       <input
                         type="number"
                         min="0.01"
-                        max={job.outstanding_amount}
+                        max={
+                          Number(job.outstanding_amount || 0) +
+                          Number(activeForm.originalAmount || 0)
+                        }
                         step="0.01"
                         value={paymentForm.amount}
                         onChange={(event) =>
@@ -661,7 +1040,7 @@ export default function Jobs() {
                       />
                     </div>
                     <div className="jobs-field">
-                      <label>Payment Date *</label>
+                      <label>{t.paymentDate}</label>
                       <input
                         type="date"
                         value={paymentForm.payment_date}
@@ -672,78 +1051,218 @@ export default function Jobs() {
                       />
                     </div>
                     <div className="jobs-field">
-                      <label>Payment Method *</label>
+                      <label>{t.paymentMethod}</label>
                       <select
                         value={paymentForm.payment_method}
                         onChange={(event) =>
                           setPaymentForm({ ...paymentForm, payment_method: event.target.value })
                         }
                       >
-                        <option value="cash">Cash</option>
-                        <option value="bank">Bank Transfer</option>
-                        <option value="easypaisa">Easypaisa</option>
-                        <option value="jazzcash">JazzCash</option>
-                        <option value="other">Other</option>
+                        <option value="cash">{t.method.cash}</option>
+                        <option value="bank">{t.method.bank}</option>
+                        <option value="easypaisa">{t.method.easypaisa}</option>
+                        <option value="jazzcash">{t.method.jazzcash}</option>
+                        <option value="other">{t.method.other}</option>
                       </select>
                     </div>
                     <div className="jobs-field">
-                      <label>Payment Note</label>
+                      <label>{t.paymentNote}</label>
                       <input
                         value={paymentForm.note}
                         onChange={(event) =>
                           setPaymentForm({ ...paymentForm, note: event.target.value })
                         }
-                        placeholder="Optional note"
+                        placeholder={t.phNote}
                       />
                     </div>
                   </div>
                   <div className="jobs-form-actions">
                     <button className="jobs-primary" disabled={saving}>
-                      {saving ? "Saving..." : "Save Payment"}
+                      {saving
+                        ? t.saving
+                        : activeForm.editId
+                        ? t.updatePayment
+                        : t.savePayment}
                     </button>
                     <button
                       type="button"
                       className="jobs-secondary"
                       onClick={() => setActiveForm(null)}
                     >
-                      Cancel
+                      {t.cancel}
                     </button>
                   </div>
                 </form>
               )}
 
+              {reminder?.jobId === job.id && (
+                <div className="job-inline-form">
+                  <h4>{t.reminderTitle}</h4>
+                  <p className="jobs-muted">{t.reminderHelp}</p>
+
+                  <div className="jobs-field" style={{ marginTop: 12 }}>
+                    <label>{t.reminderLang}</label>
+                    <select
+                      value={reminder.language}
+                      onChange={(event) =>
+                        changeReminderLanguage(job, event.target.value)
+                      }
+                    >
+                      <option value="ur">{t.langUr}</option>
+                      <option value="roman">{t.langRoman}</option>
+                      <option value="en">{t.langEn}</option>
+                    </select>
+                  </div>
+
+                  <div className="jobs-field" style={{ marginTop: 12 }}>
+                    <textarea
+                      rows={5}
+                      value={reminder.text}
+                      onChange={(event) =>
+                        setReminder({ ...reminder, text: event.target.value })
+                      }
+                      dir={reminder.language === "ur" ? "rtl" : "ltr"}
+                    />
+                  </div>
+
+                  {!whatsappLink(job.client_phone, "x") && (
+                    <p className="jobs-muted" style={{ marginTop: 10 }}>
+                      {t.noPhone}
+                    </p>
+                  )}
+
+                  <div className="jobs-form-actions">
+                    {whatsappLink(job.client_phone, "x") && (
+                      <a
+                        className="jobs-primary"
+                        style={{ textDecoration: "none", display: "inline-block" }}
+                        href={whatsappLink(job.client_phone, reminder.text)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t.openWhatsapp}
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      className="jobs-secondary"
+                      onClick={copyReminder}
+                    >
+                      {t.copyMessage}
+                    </button>
+                    <button
+                      type="button"
+                      className="jobs-secondary"
+                      onClick={() => setReminder(null)}
+                    >
+                      {t.close}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {isExpanded && (
                 <div className="job-details">
-                  <h4>Job Financial Summary</h4>
+                  <h4>{t.summary}</h4>
                   <div className="job-detail-row">
-                    <span>Work status</span>
-                    <strong>{(job.work_status || "").replace("_", " ")}</strong>
+                    <span>{t.workStatusLabel}</span>
+                    <strong>{t.work[job.work_status] || job.work_status}</strong>
                   </div>
                   <div className="job-detail-row">
-                    <span>Earned (completed jobs)</span>
+                    <span>{t.earned}</span>
                     <strong>{money(job.earned)}</strong>
                   </div>
                   <div className="job-detail-row">
-                    <span>Payments received</span>
+                    <span>{t.paymentsReceivedLabel}</span>
                     <strong>{money(job.total_received)}</strong>
                   </div>
                   <div className="job-detail-row">
-                    <span>Outstanding balance</span>
+                    <span>{t.outstandingBalance}</span>
                     <strong>{money(job.outstanding_amount)}</strong>
                   </div>
                   <div className="job-detail-row">
-                    <span>Total expenses</span>
+                    <span>{t.totalExpenses}</span>
                     <strong>{money(job.total_expenses)}</strong>
                   </div>
                   <div className="job-detail-row">
-                    <span>Profit (earned minus expenses)</span>
+                    <span>{t.profit}</span>
                     <strong>{money(job.profit)}</strong>
                   </div>
                   {job.notes && (
                     <div className="job-detail-row">
-                      <span>Notes</span>
+                      <span>{t.notes}</span>
                       <strong>{job.notes}</strong>
                     </div>
+                  )}
+
+                  <h4 style={{ marginTop: 18 }}>{t.paymentHistory}</h4>
+                  {(details[job.id]?.payments || []).length === 0 ? (
+                    <p className="jobs-muted">{t.noPayments}</p>
+                  ) : (
+                    details[job.id].payments.map((payment) => (
+                      <div className="job-detail-row" key={`p${payment.id}`}>
+                        <span>
+                          {payment.payment_date} · {t.method[payment.payment_method] || payment.payment_method}
+                          {payment.note ? ` · ${payment.note}` : ""}
+                        </span>
+                        <strong>
+                          {money(payment.amount)}{" "}
+                          <button
+                            type="button"
+                            className="jobs-small"
+                            onClick={() => startEditPayment(job.id, payment)}
+                          >
+                            {t.edit}
+                          </button>{" "}
+                          <button
+                            type="button"
+                            className="jobs-small"
+                            style={{ color: "#b42318" }}
+                            onClick={() => deletePayment(job.id, payment)}
+                          >
+                            {t.remove}
+                          </button>
+                        </strong>
+                      </div>
+                    ))
+                  )}
+
+                  <h4 style={{ marginTop: 18 }}>{t.expenseHistory}</h4>
+                  {(details[job.id]?.expenses || []).length === 0 ? (
+                    <p className="jobs-muted">{t.noExpenses}</p>
+                  ) : (
+                    details[job.id].expenses.map((expense) => (
+                      <div className="job-detail-row" key={`e${expense.id}`}>
+                        <span>
+                          {expense.expense_date} · {t.cat[expense.category] || expense.category}
+                          {expense.description ? ` · ${expense.description}` : ""}
+                        </span>
+                        <strong>
+                          {money(expense.amount)}{" "}
+                          <button
+                            type="button"
+                            className="jobs-small"
+                            onClick={() => startEditExpense(job.id, expense)}
+                          >
+                            {t.edit}
+                          </button>{" "}
+                          <ReceiptControl
+                            expense={expense}
+                            isUrdu={isUrdu}
+                            className="jobs-small"
+                            onChanged={() => loadDetails(job.id)}
+                          />{" "}
+                          <button
+                            type="button"
+                            className="jobs-small"
+                            style={{ color: "#b42318" }}
+                            onClick={() => deleteExpense(job.id, expense)}
+                          >
+                            {t.remove}
+                          </button>
+                        </strong>
+                      </div>
+                    ))
                   )}
                 </div>
               )}

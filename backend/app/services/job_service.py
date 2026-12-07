@@ -32,8 +32,8 @@ def calculate_job_totals(db: Session, job: Job) -> dict:
         JobExpense.job_id == job.id,
         JobExpense.user_id == job.user_id
     ).with_entities(
-        __import__("sqlalchemy").func.coalesce(
-            __import__("sqlalchemy").func.sum(JobExpense.amount),
+        func.coalesce(
+            func.sum(JobExpense.amount),
             ZERO
         )
     ).scalar() or ZERO
@@ -44,8 +44,8 @@ def calculate_job_totals(db: Session, job: Job) -> dict:
         JobPayment.job_id == job.id,
         JobPayment.user_id == job.user_id
     ).with_entities(
-        __import__("sqlalchemy").func.coalesce(
-            __import__("sqlalchemy").func.sum(JobPayment.amount),
+        func.coalesce(
+            func.sum(JobPayment.amount),
             ZERO
         )
     ).scalar() or ZERO

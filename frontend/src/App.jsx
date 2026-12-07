@@ -11,6 +11,8 @@ import {
   FileText,
   BriefcaseBusiness,
   Receipt,
+  Mic,
+  Calculator,
 } from "lucide-react";
 
 import Login from "./pages/Login";
@@ -23,6 +25,12 @@ import Udhaar from "./pages/Udhaar";
 import TaxReadiness from "./pages/TaxReadiness";
 import Documents from "./pages/Documents";
 import Jobs from "./pages/Jobs";
+import TrustPassport from "./pages/TrustPassport";
+import VoiceLog from "./pages/VoiceLog";
+import TaxEstimate from "./pages/TaxEstimate";
+import TaxGuide from "./pages/TaxGuide";
+import TaxRulesAdmin from "./pages/TaxRulesAdmin";
+import TaxReminderBanner from "./components/TaxReminderBanner";
 import BusinessExpenses from "./pages/BusinessExpenses";
 
 import { useLanguage } from "./context/LanguageContext";
@@ -333,7 +341,7 @@ function App() {
 
             <div className="app-navigation-brand">
               <Wallet size={21} />
-              <strong>TaxReady AI</strong>
+              <strong>Karigar</strong>
             </div>
 
             <div className="app-navigation-links">
@@ -422,6 +430,48 @@ function App() {
                 {isUrdu ? "ٹیکس کی تیاری" : "Tax Readiness"}
               </button>
 
+              {/* Tax Estimate */}
+              <button
+                type="button"
+                className={
+                  page === "tax-estimate"
+                    ? "app-nav-link active"
+                    : "app-nav-link"
+                }
+                onClick={() => switchPage("tax-estimate")}
+              >
+                <Calculator size={17} />
+                {isUrdu ? "ٹیکس کا اندازہ" : "Tax Estimate"}
+              </button>
+
+              {/* Voice Entry */}
+              <button
+                type="button"
+                className={
+                  page === "voice"
+                    ? "app-nav-link active"
+                    : "app-nav-link"
+                }
+                onClick={() => switchPage("voice")}
+              >
+                <Mic size={17} />
+                {isUrdu ? "آواز سے اندراج" : "Voice Entry"}
+              </button>
+
+              {/* Trust Passport */}
+              <button
+                type="button"
+                className={
+                  page === "trust-passport"
+                    ? "app-nav-link active"
+                    : "app-nav-link"
+                }
+                onClick={() => switchPage("trust-passport")}
+              >
+                <ShieldCheck size={17} />
+                {isUrdu ? "ٹرسٹ پاسپورٹ" : "Trust Passport"}
+              </button>
+
               {/* Documents */}
               <button
                 type="button"
@@ -455,6 +505,7 @@ function App() {
           {/* Application Pages */}
           {page === "dashboard" ? (
             <div className="dashboard-page">
+              <TaxReminderBanner onOpen={() => switchPage("tax-estimate")} />
               <DashboardOverview />
 
               <Transactions
@@ -477,6 +528,16 @@ function App() {
             <TaxReadiness
               onBack={() => switchPage("dashboard")}
             />
+          ) : page === "tax-estimate" ? (
+            <TaxEstimate onNavigate={switchPage} />
+          ) : page === "tax-guide" ? (
+            <TaxGuide onNavigate={switchPage} />
+          ) : page === "tax-admin" ? (
+            <TaxRulesAdmin onNavigate={switchPage} />
+          ) : page === "voice" ? (
+            <VoiceLog />
+          ) : page === "trust-passport" ? (
+            <TrustPassport />
           ) : page === "documents" ? (
             <Documents
               onBack={() => switchPage("dashboard")}

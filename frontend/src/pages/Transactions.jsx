@@ -26,8 +26,8 @@ import {
 
 const translations = {
   en: {
-    title: "Financial Records",
-    subtitle: "Manage your income and expenses in one place.",
+    title: "Other Income & Expense Records",
+    subtitle: "Manual records that are not linked to a job. Customer payments and job expenses are in Job Ledger and are already in the totals above.",
     income: "Income",
     expense: "Expense",
     all: "All transactions",
@@ -60,9 +60,9 @@ const translations = {
     invalidAmount: "Enter a valid amount greater than zero.",
     descriptionPlaceholder: "Enter details in English or Urdu...",
     categoryPlaceholder: "e.g. Plumbing work / دکان کا کرایہ",
-    incomeTotal: "Total income",
-    expenseTotal: "Total expenses",
-    balance: "Net balance",
+    incomeTotal: "Manual income",
+    expenseTotal: "Manual expenses",
+    balance: "Manual net",
     logout: "Logout",
     selectType: "Select type",
     monthlyIncome: "This month's income",
@@ -79,8 +79,8 @@ const translations = {
   },
 
   ur: {
-    title: "مالی ریکارڈ",
-    subtitle: "اپنی آمدنی اور اخراجات کا ریکارڈ ایک جگہ رکھیں۔",
+    title: "دیگر آمدنی اور اخراجات کا ریکارڈ",
+    subtitle: "وہ ریکارڈ جو کسی کام سے منسلک نہیں۔ گاہکوں کی ادائیگیاں اور کام کے اخراجات کام کے ریکارڈ میں ہیں اور اوپر کے کل میں شامل ہیں۔",
     income: "آمدنی",
     expense: "اخراجات",
     all: "تمام ریکارڈ",
@@ -113,9 +113,9 @@ const translations = {
     invalidAmount: "درست رقم درج کریں جو صفر سے زیادہ ہو۔",
     descriptionPlaceholder: "اردو یا انگریزی میں تفصیل لکھیں...",
     categoryPlaceholder: "مثلاً پلمبنگ کا کام یا دکان کا کرایہ",
-    incomeTotal: "کل آمدنی",
-    expenseTotal: "کل اخراجات",
-    balance: "بقیہ رقم",
+    incomeTotal: "دستی آمدنی",
+    expenseTotal: "دستی اخراجات",
+    balance: "دستی خالص رقم",
     logout: "لاگ آؤٹ",
     selectType: "قسم منتخب کریں",
     monthlyIncome: "اس ماہ کی آمدنی",
@@ -350,7 +350,7 @@ export default function Transactions({ onLogout }) {
           </div>
 
           <div>
-            <h1>TaxReady AI</h1>
+            <h1>Karigar</h1>
             <p>{t.title}</p>
           </div>
         </div>

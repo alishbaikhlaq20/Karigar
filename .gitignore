@@ -18,6 +18,7 @@ env/
 # Uploads and generated reports
 backend/uploads/
 uploads/
+Karigar-Financial-Report-*.csv
 TaxReady-Financial-Report-*.csv
 
 # Frontend dependencies and builds

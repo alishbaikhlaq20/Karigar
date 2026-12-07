@@ -33,6 +33,10 @@ const translations = {
   en: {
     title: "Udhaar Management",
     subtitle: "Manage customer credit and track repayments.",
+    dupWarn:
+      "This customer already owes {amount} on a job in Job Ledger. If this is the same money, do not add it here, or it will be counted twice.",
+    jobNote:
+      "Tip: record new work in Job Ledger. Use Udhaar only for older credit. Do not enter the same debt in both places, or it will be counted twice.",
     back: "Back",
     add: "Add Udhaar",
     totalDebt: "Total Debt",
@@ -95,6 +99,10 @@ const translations = {
   ur: {
     title: "ادھار کا انتظام",
     subtitle: "گاہکوں کا ادھار اور وصول شدہ ادائیگیاں دیکھیں۔",
+    dupWarn:
+      "اس گاہک کے {amount} پہلے ہی جاب لیجر کے کسی کام پر باقی ہیں۔ اگر یہ وہی رقم ہے تو یہاں نہ لکھیں، ورنہ دو بار گنی جائے گی۔",
+    jobNote:
+      "مشورہ: نیا کام جاب لیجر میں درج کریں۔ ادھار صرف پرانے ادھار کے لیے استعمال کریں۔ ایک ہی رقم دونوں جگہ درج نہ کریں ورنہ دو بار شمار ہو گی۔",
     back: "واپس",
     add: "ادھار شامل کریں",
     totalDebt: "کل ادھار",
@@ -217,6 +225,7 @@ export default function Udhaar({ onBack }) {
 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [openJobs, setOpenJobs] = useState([]);
 
   const loadData = async () => {
     setLoading(true);
@@ -236,6 +245,30 @@ export default function Udhaar({ onBack }) {
       setLoading(false);
     }
   };
+
+  // Jobs that still have money owed, used to warn about double entry
+  useEffect(() => {
+    if (!showDebtForm || editingRecord) return;
+    const token = localStorage.getItem("taxready_token");
+    fetch(`${import.meta.env.VITE_API_URL || "http://localhost:8000"}/jobs/`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((jobs) =>
+        setOpenJobs(
+          (jobs || []).filter(
+            (j) => j.work_status !== "cancelled" && Number(j.outstanding_amount) > 0
+          )
+        )
+      )
+      .catch(() => setOpenJobs([]));
+  }, [showDebtForm, editingRecord]);
+
+  const typedName = debtForm.customer_name.trim().toLowerCase();
+  const duplicateJob =
+    !editingRecord && typedName
+      ? openJobs.find((j) => (j.client_name || "").trim().toLowerCase() === typedName)
+      : null;
 
   useEffect(() => {
     loadData();
@@ -587,6 +620,21 @@ export default function Udhaar({ onBack }) {
           </div>
         </div>
 
+        <div
+          style={{
+            background: "#fff8e6",
+            border: "1px solid #f3dfa2",
+            color: "#6b4e00",
+            borderRadius: 12,
+            padding: "11px 14px",
+            marginBottom: 14,
+            fontSize: 14,
+            lineHeight: 1.6,
+          }}
+        >
+          {t.jobNote}
+        </div>
+
         {error && <div className="ud-alert error">{error}</div>}
         {notice && <div className="ud-alert success">{notice}</div>}
 
@@ -763,6 +811,18 @@ export default function Udhaar({ onBack }) {
                     onChange={(e) => setDebtForm({ ...debtForm, customer_name: e.target.value })}
                     placeholder={t.customer}
                   />
+                  {duplicateJob && (
+                    <p
+                      role="alert"
+                      data-testid="udhaar-dup-warning"
+                      style={{ marginTop: 6, fontSize: 13, color: "#92400e", background: "#fffbeb", padding: "8px 10px", borderRadius: 8 }}
+                    >
+                      {t.dupWarn.replace(
+                        "{amount}",
+                        `Rs ${Number(duplicateJob.outstanding_amount).toLocaleString("en-PK")}`
+                      )}
+                    </p>
+                  )}
                 </div>
 
                 <div className="ud-field full">

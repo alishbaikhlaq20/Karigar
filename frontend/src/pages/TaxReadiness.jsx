@@ -31,7 +31,7 @@ const translations = {
     expenseRecords: "Expense Records",
     totalIncome: "Total Income",
     totalExpenses: "Total Expenses",
-    outstanding: "Outstanding Udhaar",
+    outstanding: "Money owed to you",
     cnic: "CNIC",
     ntn: "NTN",
     license: "Trade License",
@@ -47,8 +47,20 @@ const translations = {
     retry: "Try Again",
     disclaimerTitle: "Important Disclaimer",
     noTaxAdvice:
-      "This score measures financial record organization only. It is not a tax assessment, legal opinion, or confirmation of tax compliance.",
+      "This score measures how well your records are organised and backed by evidence. It is not a tax assessment, legal opinion, or confirmation of tax compliance.",
     points: "points",
+    breakdownTitle: "How your score is built",
+    breakdownHelp:
+      "Records backed by proof count more. A receipt counts fully, a bank or wallet payment counts a lot, and a typed cash entry counts least.",
+    tipsTitle: "Best ways to improve",
+    parts: {
+      consistency: ["Regular records", "Income recorded in each of the last 3 months", "Record your work every month, even small jobs."],
+      evidence: ["Proof behind records", "Receipts and bank/wallet payments", "Ask clients to pay by bank or wallet and keep receipts."],
+      expense_completeness: ["Expenses on jobs", "Completed jobs that have expenses logged", "Add materials and transport to each finished job."],
+      documents: ["Documents", "CNIC, NTN and trade licence uploaded", "Upload the documents you already have in Documents."],
+      followup: ["Unpaid follow-up", "Old finished jobs still unpaid", "Send a reminder for jobs unpaid after 30 days."],
+      checklist: ["Basics", "Profile, income and expenses started", "Complete your profile and add your first records."],
+    },
   },
   ur: {
     title: "ٹیکس کی تیاری",
@@ -56,13 +68,27 @@ const translations = {
     score: "مالی ریکارڈ کی ترتیب کا اسکور",
     completed: "مکمل",
     checklist: "آپ کی تیاری کی فہرست",
+    items: {
+      profile: {
+        title: "ورکر پروفائل",
+        description: "اپنا ذاتی اور کاروباری پروفائل مکمل کریں۔",
+      },
+      income: {
+        title: "آمدنی کے ریکارڈ",
+        description: "اپنے کام سے وصول ہونے والی رقم درج کرنا شروع کریں۔",
+      },
+      expenses: {
+        title: "اخراجات کے ریکارڈ",
+        description: "اپنے کاروباری اخراجات درج کرنا شروع کریں۔",
+      },
+    },
     documents: "دستاویزات کی معلومات",
     financial: "مالی جائزہ",
     incomeRecords: "آمدنی کے ریکارڈ",
     expenseRecords: "اخراجات کے ریکارڈ",
     totalIncome: "کل آمدنی",
     totalExpenses: "کل اخراجات",
-    outstanding: "باقی ادھار",
+    outstanding: "آپ کے ذمے بقایا رقم",
     cnic: "شناختی کارڈ",
     ntn: "این ٹی این",
     license: "ٹریڈ لائسنس",
@@ -80,6 +106,18 @@ const translations = {
     noTaxAdvice:
       "یہ اسکور صرف مالی ریکارڈ کی ترتیب کو ظاہر کرتا ہے۔ یہ ٹیکس کا تخمینہ، قانونی رائے یا ٹیکس کی پابندی کی تصدیق نہیں ہے۔",
     points: "پوائنٹس",
+    breakdownTitle: "آپ کا اسکور کیسے بنتا ہے",
+    breakdownHelp:
+      "ثبوت والے ریکارڈ زیادہ وزن رکھتے ہیں۔ رسید پوری گنی جاتی ہے، بینک یا والیٹ کی ادائیگی کافی گنی جاتی ہے، اور خود لکھی ہوئی نقد انٹری سب سے کم۔",
+    tipsTitle: "بہتری کے بہترین طریقے",
+    parts: {
+      consistency: ["باقاعدہ ریکارڈ", "پچھلے 3 مہینوں میں ہر مہینے آمدنی درج ہو", "ہر مہینے اپنا کام درج کریں، چھوٹا کام بھی۔"],
+      evidence: ["ریکارڈ کا ثبوت", "رسیدیں اور بینک/والیٹ کی ادائیگیاں", "گاہک سے بینک یا والیٹ میں ادائیگی لیں اور رسیدیں رکھیں۔"],
+      expense_completeness: ["کام پر اخراجات", "مکمل کاموں پر اخراجات درج ہوں", "ہر مکمل کام میں سامان اور سفر کا خرچ شامل کریں۔"],
+      documents: ["دستاویزات", "شناختی کارڈ، این ٹی این اور ٹریڈ لائسنس اپ لوڈ ہوں", "جو دستاویزات آپ کے پاس ہیں وہ دستاویزات میں اپ لوڈ کریں۔"],
+      followup: ["بقایا کی پیروی", "پرانے مکمل کام جن کی رقم باقی ہے", "30 دن بعد بھی بقایا کاموں کے لیے یاد دہانی بھیجیں۔"],
+      checklist: ["بنیادی باتیں", "پروفائل، آمدنی اور اخراجات شروع ہوں", "پروفائل مکمل کریں اور پہلے ریکارڈ درج کریں۔"],
+    },
   },
 };
 
@@ -310,6 +348,63 @@ function TaxReadiness({ onBack }) {
               </div>
             </section>
 
+            {/* Score breakdown */}
+            {data.breakdown?.length > 0 && (
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h2 className="text-lg font-bold text-slate-900">
+                  {t.breakdownTitle}
+                </h2>
+                <p className="mt-1 mb-5 text-sm text-slate-500">
+                  {t.breakdownHelp}
+                </p>
+
+                <div className="space-y-4">
+                  {data.breakdown.map((part) => {
+                    const info = t.parts?.[part.id];
+                    const pct = part.max
+                      ? Math.round((part.points / part.max) * 100)
+                      : 0;
+                    return (
+                      <div key={part.id}>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <div>
+                            <p className="font-semibold text-slate-800">
+                              {info?.[0] || part.id}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {info?.[1]}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-sm font-semibold text-slate-700">
+                            {part.points} / {part.max}
+                          </span>
+                        </div>
+                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className="h-full rounded-full bg-emerald-500"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {data.tips?.length > 0 && (
+                  <div className="mt-6 rounded-xl bg-amber-50 p-4">
+                    <p className="text-sm font-semibold text-amber-900">
+                      {t.tipsTitle}
+                    </p>
+                    <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-amber-900">
+                      {data.tips.map((id) => (
+                        <li key={id}>{t.parts?.[id]?.[2]}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* Checklist */}
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-5 text-lg font-bold text-slate-900">
@@ -337,10 +432,10 @@ function TaxReadiness({ onBack }) {
 
                       <div>
                         <h3 className="font-semibold text-slate-800">
-                          {item.title}
+                          {t.items?.[item.id]?.title || item.title}
                         </h3>
                         <p className="mt-1 text-sm text-slate-500">
-                          {item.description}
+                          {t.items?.[item.id]?.description || item.description}
                         </p>
                       </div>
                     </div>
@@ -467,12 +562,6 @@ function TaxReadiness({ onBack }) {
                   <p className="mt-1 text-sm leading-6 text-amber-800">
                     {t.noTaxAdvice}
                   </p>
-
-                  {data.disclaimer && (
-                    <p className="mt-2 text-xs leading-5 text-amber-700">
-                      {data.disclaimer}
-                    </p>
-                  )}
                 </div>
               </div>
             </section>
