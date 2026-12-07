@@ -11,6 +11,8 @@ from app.models.transaction import FinancialTransaction
 from app.models.udhaar import UdhaarRecord, UdhaarPayment
 from app.models.document import WorkerDocument
 from app.models.job import Job, JobExpense, JobPayment
+from app.models.guidance import GuidanceRule
+from app.models.tax_rule import TaxRule
 
 # Import existing API routers
 from app.api.auth import router as auth_router
@@ -24,18 +26,31 @@ from app.api.documents import router as documents_router
 from app.api.jobs import router as jobs_router
 from app.api.job_corrections import router as job_corrections_router
 from app.api.reports import router as reports_router
+from app.api.guidance import router as guidance_router
+from app.api.receipts import router as receipts_router
+from app.api.tax import router as tax_router
 
 
 # Create missing database tables.
 # Existing tables and their records are preserved.
 Base.metadata.create_all(bind=engine)
 
+from app.core.database import SessionLocal
+from app.services.guidance_seed import ensure_seed
+_db = SessionLocal()
+try:
+    ensure_seed(_db)
+    from app.services.tax_rules_seed import ensure_tax_seed
+    ensure_tax_seed(_db)
+finally:
+    _db.close()
+
 
 app = FastAPI(
-    title="TaxReady AI",
+    title="Karigar",
     description=(
-        "Financial Record Management and Tax Readiness "
-        "Platform for Independent Workers in Pakistan."
+        "Karigar: money management for independent skilled workers in Pakistan. "
+        "Jobs, payments, expenses, udhaar, reports, documents and tax guidance."
     ),
     version="1.1.0"
 )
@@ -64,12 +79,15 @@ app.include_router(job_corrections_router)
 
 # Register Reports
 app.include_router(reports_router)
+app.include_router(guidance_router)
+app.include_router(receipts_router)
+app.include_router(tax_router)
 
 
 @app.get("/")
 def home():
     return {
-        "message": "Welcome to TaxReady AI!",
+        "message": "Welcome to Karigar!",
         "status": "Backend is running successfully"
     }
 
@@ -78,5 +96,5 @@ def home():
 def health_check():
     return {
         "status": "healthy",
-        "application": "TaxReady AI"
+        "application": "Karigar"
     }

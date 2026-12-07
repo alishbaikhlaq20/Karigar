@@ -78,9 +78,16 @@ def main():
          [(4000, 3, "cash")], [("Transport", 300, 3, "")]),
     ]
 
+    phones = {
+        "Mrs. Fatima": "0300-1234567",
+        "Bilal Traders": "03211234567",
+        "Hina Salon": "+92 333 1234567",
+    }
+
     for client_name, trade, ago, agreed, status, payments, expenses in jobs:
         job = check(client.post("/jobs/", json={
             "client_name": client_name, "trade_type": trade, "job_date": day(ago),
+            "client_phone": phones.get(client_name),
             "agreed_amount": str(agreed), "work_status": status,
         }), f"job {client_name}")
         for amount, p_ago, method in payments:

@@ -167,8 +167,13 @@ def delete_expense(
     current_user: User = Depends(get_current_user),
 ):
     expense = get_expense_or_404(db, expense_id, current_user.id)
+    receipt_name = expense.receipt_filename
 
     db.delete(expense)
     db.commit()
+
+    # also remove the receipt file so no orphan files are left on disk
+    from app.api.receipts import delete_receipt_file
+    delete_receipt_file(current_user.id, receipt_name)
 
     return {"message": "Expense deleted successfully."}

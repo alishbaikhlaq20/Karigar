@@ -53,12 +53,12 @@ const DOCUMENT_TYPES = [
 // every type of trade licence can be applied for online.
 
 const NTN_PORTAL = {
-  url: "https://iris.fbr.gov.pk/NewRegistration"
+  url: "https://e.fbr.gov.pk"
 };
 
 const TRADE_LICENSE_PORTALS = {
   punjab: {
-    url: "https://business.punjab.gov.pk/",
+    url: "https://ebiz.punjab.gov.pk/",
     label: "Punjab Business Registration Portal",
     buttonEn: "Open Punjab Business Portal",
     buttonUr: "پنجاب بزنس پورٹل کھولیں",
@@ -69,7 +69,7 @@ const TRADE_LICENSE_PORTALS = {
   },
 
   sindh: {
-    url: "https://business.gos.pk/public/en/regulatorycatalog",
+    url: "https://business.gos.pk/en/regulatorycatalog",
     label: "Sindh Business Regulatory Directory",
     buttonEn: "Find Trade Licence",
     buttonUr: "ٹریڈ لائسنس تلاش کریں",
@@ -163,7 +163,7 @@ const translations = {
     noFile: "No file selected",
     chooseFile: "File requirements",
     disclaimer:
-      "TaxReady AI stores documents for record organization only. It does not provide tax advice or file tax returns.",
+      "Karigar stores documents for record organization only. It does not provide tax advice or file tax returns.",
 
     applyTitle: "Need to register for an NTN?",
     applyNTN: "Apply for NTN",
@@ -183,7 +183,7 @@ const translations = {
     openPortal: "Open Government Portal",
     officialPortal: "Official government information portal",
     portalDisclaimer:
-      "TaxReady AI redirects you to government websites. Applications are completed directly with the relevant authority."
+      "Karigar redirects you to government websites. Applications are completed directly with the relevant authority."
   },
 
   ur: {
@@ -219,7 +219,7 @@ const translations = {
     noFile: "کوئی فائل منتخب نہیں کی گئی",
     chooseFile: "فائل کی ضروریات",
     disclaimer:
-      "TaxReady AI دستاویزات کو صرف ریکارڈ منظم رکھنے کے لیے محفوظ کرتا ہے۔ یہ ٹیکس مشورہ یا ٹیکس ریٹرن فائل نہیں کرتا۔",
+      "کاریگر دستاویزات کو صرف ریکارڈ منظم رکھنے کے لیے محفوظ کرتا ہے۔ یہ ٹیکس مشورہ یا ٹیکس ریٹرن فائل نہیں کرتا۔",
 
     applyTitle: "کیا آپ کو این ٹی این رجسٹر کروانا ہے؟",
     applyNTN: "این ٹی این کے لیے درخواست دیں",
@@ -239,12 +239,46 @@ const translations = {
     openPortal: "سرکاری پورٹل کھولیں",
     officialPortal: "سرکاری معلوماتی پورٹل",
     portalDisclaimer:
-      "TaxReady AI آپ کو سرکاری ویب سائٹس پر بھیجتا ہے۔ درخواست متعلقہ سرکاری ادارے کے ساتھ مکمل کی جاتی ہے۔"
+      "کاریگر آپ کو سرکاری ویب سائٹس پر بھیجتا ہے۔ درخواست متعلقہ سرکاری ادارے کے ساتھ مکمل کی جاتی ہے۔"
   }
 };
 
 function getToken() {
   return localStorage.getItem("taxready_token");
+}
+
+async function fetchGuidanceRules() {
+  const response = await fetch(`${API_BASE_URL}/guidance/rules`);
+  if (!response.ok) throw new Error("rules");
+  const data = await response.json();
+  return data.rules || [];
+}
+
+function ruleFromApi(r) {
+  return {
+    url: r.url, label: r.label,
+    buttonEn: r.button_en, buttonUr: r.button_ur,
+    noteEn: r.note_en, noteUr: r.note_ur,
+    verified: r.verified, lastVerified: r.last_verified
+  };
+}
+
+function VerifiedBadge({ rule, isUrdu }) {
+  if (!rule) return null;
+  if (rule.verified && rule.lastVerified) {
+    return (
+      <p className="mt-2 text-xs text-emerald-700">
+        {isUrdu ? "تصدیق شدہ: " : "Verified on "}{rule.lastVerified}
+      </p>
+    );
+  }
+  return (
+    <p className="mt-2 text-xs font-semibold text-amber-700">
+      {isUrdu
+        ? "ابھی تصدیق نہیں ہوئی۔ براہ کرم سرکاری ویب سائٹ پر خود تصدیق کریں۔"
+        : "Not verified yet. Please confirm on the official site."}
+    </p>
+  );
 }
 
 async function apiRequest(path, options = {}) {
@@ -363,6 +397,7 @@ export default function Documents({ onBack }) {
 
   const [documents, setDocuments] = useState([]);
   const [province, setProvince] = useState("");
+  const [rules, setRules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(true);
   const [uploadingType, setUploadingType] = useState(null);
@@ -410,6 +445,7 @@ export default function Documents({ onBack }) {
   useEffect(() => {
     loadDocuments();
     loadWorkerProvince();
+    fetchGuidanceRules().then(setRules).catch(() => setRules([]));
   }, []);
 
   function findDocument(type) {
@@ -493,7 +529,18 @@ export default function Documents({ onBack }) {
   }
 
   const uploadedCount = documents.length;
-  const tradePortal = TRADE_LICENSE_PORTALS[province];
+  const apiTrade = rules.find(
+    (r) => r.topic === "trade_license" && r.province === province
+  );
+  const apiNtn = rules.find((r) => r.topic === "ntn");
+  const tradePortal = apiTrade
+    ? ruleFromApi(apiTrade)
+    : TRADE_LICENSE_PORTALS[province]
+    ? { ...TRADE_LICENSE_PORTALS[province], verified: false }
+    : null;
+  const ntnPortal = apiNtn
+    ? ruleFromApi(apiNtn)
+    : { ...NTN_PORTAL, verified: false };
 
   return (
     <div
@@ -509,7 +556,7 @@ export default function Documents({ onBack }) {
             </div>
 
             <span className="text-sm font-semibold text-emerald-700">
-              TaxReady AI
+              Karigar
             </span>
           </div>
 
@@ -629,7 +676,7 @@ export default function Documents({ onBack }) {
                   </p>
 
                   <a
-                    href={NTN_PORTAL.url}
+                    href={ntnPortal.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition"
@@ -641,6 +688,7 @@ export default function Documents({ onBack }) {
                   <p className="mt-2 text-xs text-blue-800">
                     {t.ntnNote}
                   </p>
+                  <VerifiedBadge rule={ntnPortal} isUrdu={isUrdu} />
                 </div>
               )}
 
@@ -683,6 +731,7 @@ export default function Documents({ onBack }) {
                           ? tradePortal.noteUr
                           : tradePortal.noteEn}
                       </p>
+                      <VerifiedBadge rule={tradePortal} isUrdu={isUrdu} />
                     </>
                   ) : (
                     <p className="mt-3 text-sm text-blue-800">

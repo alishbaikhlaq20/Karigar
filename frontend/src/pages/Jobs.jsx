@@ -1,6 +1,8 @@
 
 import { useEffect, useState } from "react";
 import { useLanguage } from "../context/LanguageContext";
+import { buildReminder, whatsappLink } from "../utils/reminder";
+import ReceiptControl from "../components/ReceiptControl";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
@@ -122,6 +124,18 @@ const translations = {
     confirmPayment: "Delete this payment of {amount}? The job's outstanding balance will go back up.",
     confirmExpense: "Delete this expense of {amount}?",
     genericError: "Something went wrong. Please try again.",
+    reminder: "Send Reminder",
+    reminderTitle: "Payment reminder for the customer",
+    reminderHelp: "Check the message, change it if you like, then send it yourself. Karigar does not send messages.",
+    reminderLang: "Message language",
+    langUr: "Urdu",
+    langRoman: "Roman Urdu",
+    langEn: "English",
+    openWhatsapp: "Open WhatsApp",
+    copyMessage: "Copy message",
+    copied: "Message copied.",
+    noPhone: "Add a valid mobile number (03XXXXXXXXX) to this job to send on WhatsApp. You can still copy the message.",
+    close: "Close",
     work: { planned: "Planned", in_progress: "In Progress", completed: "Completed", cancelled: "Cancelled" },
     pay: { unpaid: "Unpaid", partial: "Partial", paid: "Paid", cancelled: "Cancelled" },
     method: { cash: "Cash", bank: "Bank Transfer", easypaisa: "Easypaisa", jazzcash: "JazzCash", other: "Other" },
@@ -207,6 +221,18 @@ const translations = {
     confirmPayment: "کیا {amount} کی یہ ادائیگی حذف کرنی ہے؟ کام کی باقی رقم دوبارہ بڑھ جائے گی۔",
     confirmExpense: "کیا {amount} کا یہ خرچ حذف کرنا ہے؟",
     genericError: "کچھ غلط ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔",
+    reminder: "یاد دہانی بھیجیں",
+    reminderTitle: "گاہک کے لیے ادائیگی کی یاد دہانی",
+    reminderHelp: "پیغام دیکھ لیں، چاہیں تو بدل لیں، پھر خود بھیجیں۔ کاریگر خود کوئی پیغام نہیں بھیجتا۔",
+    reminderLang: "پیغام کی زبان",
+    langUr: "اردو",
+    langRoman: "رومن اردو",
+    langEn: "انگریزی",
+    openWhatsapp: "واٹس ایپ کھولیں",
+    copyMessage: "پیغام کاپی کریں",
+    copied: "پیغام کاپی ہو گیا۔",
+    noPhone: "واٹس ایپ پر بھیجنے کے لیے اس کام میں درست موبائل نمبر (03XXXXXXXXX) شامل کریں۔ آپ پیغام کاپی پھر بھی کر سکتے ہیں۔",
+    close: "بند کریں",
     work: { planned: "منصوبہ بند", in_progress: "جاری", completed: "مکمل", cancelled: "منسوخ" },
     pay: { unpaid: "غیر ادا شدہ", partial: "جزوی ادا", paid: "ادا شدہ", cancelled: "منسوخ" },
     method: { cash: "نقد", bank: "بینک ٹرانسفر", easypaisa: "ایزی پیسہ", jazzcash: "جاز کیش", other: "دیگر" },
@@ -271,6 +297,7 @@ export default function Jobs() {
   const [expenseForm, setExpenseForm] = useState(emptyExpense);
   const [paymentForm, setPaymentForm] = useState(emptyPayment);
   const [details, setDetails] = useState({});
+  const [reminder, setReminder] = useState(null);
 
   async function loadJobs() {
     setLoading(true);
@@ -481,7 +508,33 @@ export default function Jobs() {
     }
   }
 
+  function openReminder(job) {
+    const language = isUrdu ? "ur" : "roman";
+    setReminder((current) =>
+      current?.jobId === job.id
+        ? null
+        : { jobId: job.id, language, text: buildReminder(job, language) }
+    );
+    setActiveForm(null);
+    setError("");
+    setSuccess("");
+  }
+
+  function changeReminderLanguage(job, language) {
+    setReminder({ jobId: job.id, language, text: buildReminder(job, language) });
+  }
+
+  async function copyReminder() {
+    try {
+      await navigator.clipboard.writeText(reminder.text);
+      setSuccess(t.copied);
+    } catch {
+      setError(t.genericError);
+    }
+  }
+
   function toggleForm(jobId, formType) {
+    setReminder(null);
     setExpandedJob(jobId);
     setExpenseForm(emptyExpense);
     setPaymentForm(emptyPayment);
@@ -867,6 +920,15 @@ export default function Jobs() {
                 >
                   {t.recordPayment}
                 </button>
+                {Number(job.outstanding_amount || 0) > 0 &&
+                  job.work_status !== "cancelled" && (
+                    <button
+                      className="jobs-small"
+                      onClick={() => openReminder(job)}
+                    >
+                      {t.reminder}
+                    </button>
+                  )}
               </div>
 
               {isFormForJob && activeForm.type === "expense" && (
@@ -1033,6 +1095,72 @@ export default function Jobs() {
                 </form>
               )}
 
+              {reminder?.jobId === job.id && (
+                <div className="job-inline-form">
+                  <h4>{t.reminderTitle}</h4>
+                  <p className="jobs-muted">{t.reminderHelp}</p>
+
+                  <div className="jobs-field" style={{ marginTop: 12 }}>
+                    <label>{t.reminderLang}</label>
+                    <select
+                      value={reminder.language}
+                      onChange={(event) =>
+                        changeReminderLanguage(job, event.target.value)
+                      }
+                    >
+                      <option value="ur">{t.langUr}</option>
+                      <option value="roman">{t.langRoman}</option>
+                      <option value="en">{t.langEn}</option>
+                    </select>
+                  </div>
+
+                  <div className="jobs-field" style={{ marginTop: 12 }}>
+                    <textarea
+                      rows={5}
+                      value={reminder.text}
+                      onChange={(event) =>
+                        setReminder({ ...reminder, text: event.target.value })
+                      }
+                      dir={reminder.language === "ur" ? "rtl" : "ltr"}
+                    />
+                  </div>
+
+                  {!whatsappLink(job.client_phone, "x") && (
+                    <p className="jobs-muted" style={{ marginTop: 10 }}>
+                      {t.noPhone}
+                    </p>
+                  )}
+
+                  <div className="jobs-form-actions">
+                    {whatsappLink(job.client_phone, "x") && (
+                      <a
+                        className="jobs-primary"
+                        style={{ textDecoration: "none", display: "inline-block" }}
+                        href={whatsappLink(job.client_phone, reminder.text)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t.openWhatsapp}
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      className="jobs-secondary"
+                      onClick={copyReminder}
+                    >
+                      {t.copyMessage}
+                    </button>
+                    <button
+                      type="button"
+                      className="jobs-secondary"
+                      onClick={() => setReminder(null)}
+                    >
+                      {t.close}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {isExpanded && (
                 <div className="job-details">
                   <h4>{t.summary}</h4>
@@ -1118,6 +1246,12 @@ export default function Jobs() {
                           >
                             {t.edit}
                           </button>{" "}
+                          <ReceiptControl
+                            expense={expense}
+                            isUrdu={isUrdu}
+                            className="jobs-small"
+                            onChanged={() => loadDetails(job.id)}
+                          />{" "}
                           <button
                             type="button"
                             className="jobs-small"

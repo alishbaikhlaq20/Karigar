@@ -13,7 +13,7 @@ import { useLanguage } from "../context/LanguageContext";
 const translations = {
   en: {
     title: "Tell us about your work",
-    subtitle: "Help us personalize TaxReady AI for your profession.",
+    subtitle: "Help us personalize Karigar for your profession.",
     trade: "What work do you do?",
     tradePlaceholder: "e.g. Electrician, Plumber, Freelancer",
     city: "City",
@@ -51,7 +51,7 @@ const translations = {
   },
   ur: {
     title: "اپنے کام کے بارے میں بتائیں",
-    subtitle: "اپنے کام کے مطابق TaxReady AI کو بہتر بنانے میں مدد کریں۔",
+    subtitle: "اپنے کام کے مطابق کاریگر کو بہتر بنانے میں مدد کریں۔",
     trade: "آپ کیا کام کرتے ہیں؟",
     tradePlaceholder: "مثلاً الیکٹریشن، پلمبر، فری لانسر",
     city: "شہر",

@@ -8,6 +8,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
+import ReceiptControl from "../components/ReceiptControl";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -429,6 +430,13 @@ function BusinessExpenses() {
                   >
                     {text.edit}
                   </button>
+
+                  <ReceiptControl
+                    expense={expense}
+                    isUrdu={isUrdu}
+                    buttonStyle={styles.secondaryButton}
+                    onChanged={loadExpenses}
+                  />
 
                   <button
                     type="button"

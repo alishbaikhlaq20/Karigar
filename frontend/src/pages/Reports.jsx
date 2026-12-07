@@ -58,7 +58,7 @@ const translations = {
     description: "Description",
     incomeLabel: "Income",
     expenseLabel: "Expenses",
-    reportGenerated: "TaxReady AI - Financial Statement",
+    reportGenerated: "Karigar - Financial Statement",
     allRecords: "All records",
     showing: "Showing",
     of: "of",
@@ -86,7 +86,7 @@ const translations = {
       "This statement is generated from records entered by the user. It is intended for personal financial record-keeping and income documentation only. It is not an official tax return, tax certificate, proof of tax compliance, or professional tax advice. Please verify all information before using it for official purposes.",
     noUdhaarData: "Udhaar information could not be loaded.",
     reportNote:
-      "This statement reflects records entered in TaxReady AI.",
+      "This statement reflects records entered in Karigar.",
     jobPayment: "Job payment",
     jobExpense: "Job expense",
     businessExpense: "Business expense",
@@ -161,7 +161,7 @@ const translations = {
     description: "تفصیل",
     incomeLabel: "آمدنی",
     expenseLabel: "اخراجات",
-    reportGenerated: "TaxReady AI - مالیاتی بیان",
+    reportGenerated: "کاریگر - مالیاتی بیان",
     allRecords: "تمام ریکارڈ",
     showing: "دکھائے جا رہے ہیں",
     of: "میں سے",
@@ -190,7 +190,7 @@ const translations = {
       "یہ بیان صارف کی درج کردہ معلومات کی بنیاد پر تیار کیا گیا ہے۔ یہ صرف ذاتی مالیاتی ریکارڈ اور آمدنی کی دستاویزات کے لیے ہے۔ یہ سرکاری ٹیکس ریٹرن، ٹیکس سرٹیفکیٹ، ٹیکس کی تعمیل کا ثبوت یا پیشہ ورانہ ٹیکس مشورہ نہیں ہے۔ سرکاری استعمال سے پہلے تمام معلومات کی تصدیق کریں۔",
     noUdhaarData: "ادھار کی معلومات لوڈ نہیں ہو سکیں۔",
     reportNote:
-      "یہ بیان TaxReady AI میں درج کردہ ریکارڈ کی عکاسی کرتا ہے۔",
+      "یہ بیان کاریگر ایپ میں درج کردہ ریکارڈ کی عکاسی کرتا ہے۔",
     jobPayment: "کام کی وصول شدہ ادائیگی",
     jobExpense: "کام کے اخراجات",
     businessExpense: "کاروباری اخراجات",
@@ -562,7 +562,7 @@ export default function Reports({ onBack }) {
 
     link.href = url;
     link.download =
-      `TaxReady-Financial-Report-${appliedStartDate}-to-${appliedEndDate}.csv`;
+      `Karigar-Financial-Report-${appliedStartDate}-to-${appliedEndDate}.csv`;
 
     document.body.appendChild(link);
     link.click();
@@ -684,7 +684,7 @@ export default function Reports({ onBack }) {
 
     XLSX.writeFile(
       workbook,
-      `TaxReady-Financial-Report-${appliedStartDate}-to-${appliedEndDate}.xlsx`
+      `Karigar-Financial-Report-${appliedStartDate}-to-${appliedEndDate}.xlsx`
     );
   }
 
@@ -1470,7 +1470,7 @@ export default function Reports({ onBack }) {
           </div>
 
           <div>
-            <h1>TaxReady AI</h1>
+            <h1>Karigar</h1>
             <p>{t.title}</p>
           </div>
         </div>
@@ -1996,7 +1996,7 @@ export default function Reports({ onBack }) {
               {t.disclaimer}
               <br />
               <br />
-              <strong>TaxReady AI</strong>
+              <strong>Karigar</strong>
               {t.reportNote}
             </footer>
           </>

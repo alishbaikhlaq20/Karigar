@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends
@@ -11,6 +12,9 @@ from app.models.profile import WorkerProfile
 from app.models.transaction import FinancialTransaction
 from app.models.udhaar import UdhaarRecord
 from app.models.job import Job, JobExpense, JobPayment
+from app.services.readiness_score import (
+    compute_score, evidence_strength, tips_for, OVERDUE_DAYS
+)
 
 
 router = APIRouter(
@@ -132,7 +136,7 @@ def get_tax_readiness(
             "description": "Complete your personal and business profile.",
             "status": "completed" if profile_completed else "needs_attention",
             "completed": profile_completed,
-            "points": 30
+            "points": 4
         },
         {
             "id": "income",
@@ -140,7 +144,7 @@ def get_tax_readiness(
             "description": "Start recording money received from your work.",
             "status": "completed" if income_started else "needs_attention",
             "completed": income_started,
-            "points": 35
+            "points": 3
         },
         {
             "id": "expenses",
@@ -148,24 +152,56 @@ def get_tax_readiness(
             "description": "Start recording your business expenses.",
             "status": "completed" if expenses_started else "needs_attention",
             "completed": expenses_started,
-            "points": 35
+            "points": 3
         }
     ]
 
-    # 5. Calculate record preparation score
-    score = sum(
-        item["points"]
-        for item in checklist
-        if item["completed"]
+    # 5. Evidence-weighted score (see app/services/readiness_score.py)
+    today = date.today()
+
+    income_dates = (
+        [i.transaction_date for i in income_records]
+        + [p.payment_date for p in job_payments]
+    )
+
+    evidence_values = (
+        [evidence_strength(False, i.payment_method) for i in income_records]
+        + [evidence_strength(False, i.payment_method) for i in expense_records]
+        + [evidence_strength(False, p.payment_method) for p in job_payments]
+        + [evidence_strength(bool(e.receipt_filename), None) for e in job_expenses]
+    )
+
+    expense_job_ids = {e.job_id for e in job_expenses}
+    completed = [j for j in jobs if j.work_status == "completed"]
+    cutoff = today - timedelta(days=OVERDUE_DAYS)
+    overdue_unpaid = [
+        j for j in completed
+        if j.job_date <= cutoff
+        and money(j.agreed_amount) - received_by_job.get(j.id, Decimal("0.00")) > 0
+    ]
+
+    score, breakdown = compute_score(
+        today=today,
+        profile_done=profile_completed,
+        has_cnic=bool(profile and profile.has_cnic),
+        has_ntn=bool(profile and profile.has_ntn),
+        has_trade_license=bool(profile and profile.has_trade_license),
+        income_dates=income_dates,
+        evidence_values=evidence_values,
+        income_count=income_count,
+        expense_count=expense_count,
+        completed_jobs=len(completed),
+        completed_jobs_with_expense=sum(1 for j in completed if j.id in expense_job_ids),
+        overdue_unpaid_jobs=len(overdue_unpaid),
     )
 
     completed_items = sum(
         1 for item in checklist if item["completed"]
     )
 
-    if score == 100:
+    if score >= 85:
         readiness_status = "well_organized"
-    elif score >= 60:
+    elif score >= 50:
         readiness_status = "in_progress"
     else:
         readiness_status = "needs_attention"
@@ -194,6 +230,8 @@ def get_tax_readiness(
         "total_items": len(checklist),
 
         "checklist": checklist,
+        "breakdown": breakdown,
+        "tips": tips_for(breakdown),
 
         "documents": documents,
 
@@ -209,7 +247,7 @@ def get_tax_readiness(
         },
 
         "disclaimer": (
-            "This score measures financial record organization only. "
+            "This score measures how well your records are organised and backed by evidence. "
             "It is not a tax assessment, legal opinion, or confirmation "
             "of tax compliance."
         )
